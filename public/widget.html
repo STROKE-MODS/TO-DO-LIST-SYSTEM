@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskflow Widget</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0E0E12;
+            --card: #151519;
+            --section: #1A1A20;
+            --border: #252530;
+            --fg: #F0F0F5;
+            --fg-sec: #C4C4D4;
+            --fg-ter: #9090A8;
+            --fg-lbl: #78788E;
+            --accent: #E8A838;
+            --accent-dim: rgba(232, 168, 56, 0.10);
+            --accent-h: #F0BC56;
+            --danger: #E85454;
+            --danger-dim: rgba(232, 84, 84, 0.10);
+            --success: #3ECE7E;
+            --high: #E85454;
+            --medium: #E8A838;
+            --low: #3ECE7E
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            background: transparent;
+            overflow: hidden;
+            height: 100vh;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--fg);
+            -webkit-font-smoothing: antialiased;
+            user-select: none
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: 'Space Grotesk', sans-serif
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        .widget {
+            width: 100%;
+            height: 100vh;
+            background: rgba(14, 14, 18, 0.95);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 12px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04)
+        }
+
+        .accent-line {
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-h), var(--accent));
+            flex-shrink: 0
+        }
+
+        .titlebar {
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            -webkit-app-region: drag;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.015);
+            border-bottom: 1px solid var(--border)
+        }
+
+        .titlebar-left {
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .titlebar-left i {
+            color: var(--accent);
+            font-size: 11px
+        }
+
+        .titlebar-left span {
+            font-size: 12px;
+            font-weight: 700;
+            font-family: 'Space Grotesk', sans-serif
+        }
+
+        .titlebar-btns {
+            display: flex;
+            gap: 5px;
+            -webkit-app-region: no-drag
+        }
+
+        .tb {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--fg-lbl);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            transition: all 0.15s
+        }
+
+        .tb:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--fg-ter)
+        }
+
+        .tb.x:hover {
+            background: var(--danger);
+            color: #fff
+        }
+
+        .wbody {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden
+        }
+
+        .wbody::-webkit-scrollbar {
+            width: 3px
+        }
+
+        .wbody::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px
+        }
+
+        .ws {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .ws:last-child {
+            border-bottom: none
+        }
+
+        .sl {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--fg-lbl);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .sl i {
+            font-size: 9px;
+            color: var(--accent)
+        }
+
+        .cg {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px
+        }
+
+        .cc {
+            background: var(--section);
+            border-radius: 7px;
+            padding: 7px 9px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s
+        }
+
+        .cc:hover {
+            border-color: var(--border)
+        }
+
+        .cc.w {
+            grid-column: 1/-1
+        }
+
+        .cc .cl {
+            font-size: 8.5px;
+            color: var(--fg-lbl);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 2px
+        }
+
+        .cc .cv {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--fg-sec);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .cc .cv.hl {
+            color: var(--accent)
+        }
+
+        .mt {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--section);
+            margin-top: 4px;
+            overflow: hidden
+        }
+
+        .mf {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-h));
+            box-shadow: 0 0 8px rgba(232, 168, 56, 0.3);
+            transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1)
+        }
+
+        .qw {
+            position: relative
+        }
+
+        .qt {
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--fg-sec);
+            font-style: italic;
+            padding-left: 10px;
+            border-left: 2px solid var(--accent)
+        }
+
+        .qa {
+            margin-top: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--fg-ter);
+            padding-left: 10px
+        }
+
+        .qb {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--fg-lbl);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            transition: all 0.15s
+        }
+
+        .qb:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-dim)
+        }
+
+        .tr {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 7px
+        }
+
+        .tiw {
+            flex: 1;
+            position: relative
+        }
+
+        .tiw i {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 9px;
+            color: var(--fg-lbl)
+        }
+
+        .ti {
+            width: 100%;
+            padding: 7px 9px 7px 28px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-family: inherit;
+            background: var(--section);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: all 0.2s;
+            outline: none
+        }
+
+        .ti:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-dim)
+        }
+
+        .ti::placeholder {
+            color: var(--fg-lbl)
+        }
+
+        .ps {
+            padding: 7px 24px 7px 8px;
+            border-radius: 7px;
+            font-size: 10px;
+            font-weight: 600;
+            font-family: inherit;
+            background: var(--section);
+            border: 1px solid var(--border);
+            color: var(--fg-sec);
+            appearance: none;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%2378788E' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 7px center;
+            outline: none
+        }
+
+        .ab {
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: inherit;
+            background: var(--accent);
+            color: var(--bg);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s
+        }
+
+        .ab:hover {
+            background: var(--accent-h)
+        }
+
+        .fl {
+            display: flex;
+            gap: 3px;
+            margin-bottom: 7px;
+            flex-wrap: wrap
+        }
+
+        .fc {
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 9.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            background: transparent;
+            color: var(--fg-lbl);
+            border: 1px solid transparent
+        }
+
+        .fc:hover {
+            color: var(--fg-ter)
+        }
+
+        .fc.active {
+            background: var(--accent-dim);
+            color: var(--accent)
+        }
+
+        .tl {
+            display: flex;
+            flex-direction: column;
+            gap: 3px
+        }
+
+        .ti2 {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 9px;
+            border-radius: 7px;
+            background: var(--section);
+            border: 1px solid transparent;
+            transition: all 0.15s
+        }
+
+        .ti2:hover {
+            border-color: var(--border)
+        }
+
+        .ti2.done {
+            opacity: 0.4
+        }
+
+        .ti2.done .tt {
+            text-decoration: line-through;
+            text-decoration-color: var(--fg-ter)
+        }
+
+        .tc {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1)
+        }
+
+        .tc:hover {
+            border-color: var(--accent);
+            background: var(--accent-dim)
+        }
+
+        .tc.on {
+            border-color: var(--success);
+            background: var(--success)
+        }
+
+        .tc.on i {
+            animation: pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0)
+            }
+
+            50% {
+                transform: scale(1.3)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .pd {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .pd.high {
+            background: var(--high);
+            box-shadow: 0 0 5px rgba(232, 84, 84, 0.4)
+        }
+
+        .pd.medium {
+            background: var(--medium);
+            box-shadow: 0 0 5px rgba(232, 168, 56, 0.3)
+        }
+
+        .pd.low {
+            background: var(--low);
+            box-shadow: 0 0 5px rgba(62, 206, 126, 0.3)
+        }
+
+        .tt {
+            flex: 1;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--fg);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .td2 {
+            font-size: 9.5px;
+            color: var(--fg-ter);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px
+        }
+
+        .ta {
+            display: flex;
+            gap: 1px;
+            opacity: 0;
+            transition: opacity 0.15s
+        }
+
+        .ti2:hover .ta {
+            opacity: 1
+        }
+
+        .tb2 {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--fg-lbl);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            transition: all 0.12s
+        }
+
+        .tb2:hover {
+            background: var(--danger-dim);
+            color: var(--danger)
+        }
+
+        .tb2.eb:hover {
+            background: var(--accent-dim);
+            color: var(--accent)
+        }
+
+        .tf {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border)
+        }
+
+        .tc2 {
+            font-size: 9.5px;
+            color: var(--fg-lbl)
+        }
+
+        .tc2 span {
+            font-weight: 700;
+            color: var(--fg-sec)
+        }
+
+        .cb {
+            font-size: 9.5px;
+            font-weight: 600;
+            font-family: inherit;
+            padding: 4px 9px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            background: var(--danger-dim);
+            color: var(--danger);
+            transition: all 0.15s
+        }
+
+        .cb:hover {
+            background: rgba(232, 84, 84, 0.18)
+        }
+
+        .te {
+            text-align: center;
+            padding: 16px 0;
+            color: var(--fg-lbl)
+        }
+
+        .te i {
+            font-size: 20px;
+            opacity: 0.25;
+            display: block;
+            margin-bottom: 5px
+        }
+
+        .te p {
+            font-size: 10.5px;
+            color: var(--fg-ter)
+        }
+
+        .skel {
+            background: linear-gradient(90deg, var(--section) 25%, rgba(255, 255, 255, 0.03) 50%, var(--section) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0
+            }
+
+            100% {
+                background-position: -200% 0
+            }
+        }
+
+        @keyframes taskIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        @keyframes taskOut {
+            from {
+                opacity: 1;
+                transform: translateX(0)
+            }
+
+            to {
+                opacity: 0;
+                transform: translateX(25px)
+            }
+        }
+
+        .t-in {
+            animation: taskIn 0.2s ease forwards
+        }
+
+        .t-out {
+            animation: taskOut 0.2s ease forwards
+        }
+
+        #toasts {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            pointer-events: none
+        }
+
+        .toast {
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 10.5px;
+            font-weight: 500;
+            background: var(--card);
+            border: 1px solid var(--border);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            animation: toastIn 0.25s ease;
+            pointer-events: auto
+        }
+
+        .toast.out {
+            animation: toastOut 0.2s ease forwards
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.96)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        @keyframes toastOut {
+            from {
+                opacity: 1
+            }
+
+            to {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+        }
+
+        .mov {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.15s ease
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .mbox {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            width: 88%;
+            max-width: 340px;
+            animation: slideUp 0.25s ease
+        }
+
+        .mbox h3 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--fg)
+        }
+
+        .mf2 {
+            margin-bottom: 9px
+        }
+
+        .mf2 label {
+            display: block;
+            font-size: 8.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--fg-lbl);
+            margin-bottom: 4px
+        }
+
+        .mf2 input,
+        .mf2 textarea,
+        .mf2 select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-family: inherit;
+            background: var(--section);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: all 0.2s;
+            resize: none;
+            outline: none
+        }
+
+        .mf2 input:focus,
+        .mf2 textarea:focus,
+        .mf2 select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-dim)
+        }
+
+        .mf2 select {
+            appearance: none;
+            padding-right: 26px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%2378788E' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 9px center
+        }
+
+        .ma {
+            display: flex;
+            gap: 7px;
+            margin-top: 12px
+        }
+
+        .ma button {
+            flex: 1;
+            padding: 8px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: none
+        }
+
+        .mc {
+            background: var(--section);
+            color: var(--fg-lbl);
+            border: 1px solid var(--border) !important
+        }
+
+        .mc:hover {
+            color: var(--fg-sec)
+        }
+
+        .ms {
+            background: var(--accent);
+            color: var(--bg)
+        }
+
+        .ms:hover {
+            background: var(--accent-h)
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="toasts"></div>
+    <div id="editModal" class="hidden">
+        <div class="mov" id="editOv">
+            <div class="mbox" role="dialog" aria-modal="true">
+                <h3>Edit Task</h3>
+                <form id="editForm">
+                    <div class="mf2"><label>Title</label><input id="eTitle" type="text" required maxlength="120"></div>
+                    <div class="mf2"><label>Description</label><textarea id="eDesc" rows="2" maxlength="200"></textarea>
+                    </div>
+                    <div class="mf2"><label>Priority</label><select id="ePri">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select></div>
+                    <input type="hidden" id="eId">
+                    <div class="ma"><button type="button" class="mc" id="eCancel">Cancel</button><button type="submit"
+                            class="ms">Save</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="widget">
+        <div class="accent-line"></div>
+        <div class="titlebar">
+            <div class="titlebar-left"><i class="fas fa-bolt"></i><span>Taskflow</span></div>
+            <div class="titlebar-btns">
+                <button class="tb" id="btnMin" aria-label="Minimize"><i class="fas fa-minus"></i></button>
+                <button class="tb x" id="btnClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            </div>
+        </div>
+        <div class="wbody">
+            <div class="ws">
+                <div class="sl"><i class="fas fa-microchip"></i> System</div>
+                <div id="cpuBox">
+                    <div class="cg">
+                        <div class="cc w">
+                            <div class="skel" style="height:9px;width:70%;margin-bottom:3px"></div>
+                            <div class="skel" style="height:7px;width:90%"></div>
+                        </div>
+                        <div class="cc">
+                            <div class="skel" style="height:9px;width:50%;margin-bottom:3px"></div>
+                            <div class="skel" style="height:7px;width:70%"></div>
+                        </div>
+                        <div class="cc">
+                            <div class="skel" style="height:9px;width:60%;margin-bottom:3px"></div>
+                            <div class="skel" style="height:7px;width:80%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="ws">
+                <div class="sl"><i class="fas fa-quote-left"></i> Inspiration</div>
+                <div class="qw"><button class="qb" id="qBtn"><i class="fas fa-shuffle"></i></button>
+                    <div id="qBox">
+                        <div class="skel" style="height:9px;width:85%;margin-bottom:4px"></div>
+                        <div class="skel" style="height:9px;width:60%;margin-bottom:4px"></div>
+                        <div class="skel" style="height:7px;width:25%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="ws" style="border-bottom:none">
+                <div class="sl"><i class="fas fa-list-check"></i> Tasks</div>
+                <div class="tr">
+                    <div class="tiw"><i class="fas fa-plus"></i><input type="text" class="ti" id="tInput"
+                            placeholder="Add a task..." maxlength="120"></div>
+                    <select class="ps" id="pSel">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Med</option>
+                        <option value="high">High</option>
+                    </select>
+                    <button class="ab" id="addBtn"><i class="fas fa-plus" style="font-size:9px"></i></button>
+                </div>
+                <div class="fl">
+                    <button class="fc active" data-f="all">All</button>
+                    <button class="fc" data-f="active">Active</button>
+                    <button class="fc" data-f="completed">Done</button>
+                    <span style="width:1px;height:9px;background:var(--border);margin:0 2px;align-self:center"></span>
+                    <button class="fc" data-f="high"><span class="pd high"
+                            style="display:inline-block;width:5px;height:5px;margin-right:2px;vertical-align:middle"></span>H</button>
+                    <button class="fc" data-f="medium"><span class="pd medium"
+                            style="display:inline-block;width:5px;height:5px;margin-right:2px;vertical-align:middle"></span>M</button>
+                    <button class="fc" data-f="low"><span class="pd low"
+                            style="display:inline-block;width:5px;height:5px;margin-right:2px;vertical-align:middle"></span>L</button>
+                </div>
+                <div class="tl" id="tList" role="list"></div>
+                <div class="tf">
+                    <div class="tc2"><span id="aCnt">0</span> active, <span id="dCnt">0</span> done</div>
+                    <button class="cb" id="clrBtn"><i class="fas fa-broom"
+                            style="margin-right:3px;font-size:8px"></i>Clear done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let tasks = [], filter = 'all';
+        async function api(u, o = {}) { try { const r = await fetch(u, { headers: { 'Content-Type': 'application/json' }, ...o }); if (!r.ok) throw new Error(r.status); return await r.json() } catch (e) { console.error(e); return null } }
+        function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML }
+        function toast(m, t = 'success') { const c = document.getElementById('toasts'), ic = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' }, cl = { success: 'var(--success)', error: 'var(--danger)', info: 'var(--accent)' }, el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<i class="fas ${ic[t]}" style="color:${cl[t]}"></i> ${m}`; c.appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200) }, 2200) }
+        async function loadSys() { const d = await api('/api/system'); if (!d) return; const s = d.cpuModel.replace(/\(R\)|\(TM\)|CPU|@.*|GHz/gi, '').replace(/\s+/g, ' ').trim(); document.getElementById('cpuBox').innerHTML = `<div class="cg"><div class="cc w"><div class="cl">Processor</div><div class="cv" title="${esc(d.cpuModel)}">${esc(s)}</div></div><div class="cc"><div class="cl">Cores</div><div class="cv hl">${d.cores} threads</div></div><div class="cc"><div class="cl">Speed</div><div class="cv">${d.speed} MHz</div></div><div class="cc w"><div class="cl">Memory — ${d.usedMemory}/${d.totalMemory} GB (${d.memoryPercent}%)</div><div class="mt"><div class="mf" style="width:0%"></div></div></div></div>`; requestAnimationFrame(() => requestAnimationFrame(() => { const b = document.querySelector('.mf'); if (b) b.style.width = Math.min(parseFloat(d.memoryPercent), 100) + '%' })) }
+        async function loadQuote() { const d = await api('/api/quote'); if (!d) return; const el = document.getElementById('qBox'); el.style.opacity = '0'; el.style.transform = 'translateY(4px)'; setTimeout(() => { el.innerHTML = `<div class="qt">"${esc(d.text)}"</div><div class="qa">— ${esc(d.author)}</div>`; el.style.transition = 'all 0.35s ease'; el.style.opacity = '1'; el.style.transform = 'translateY(0)' }, 120) }
+        async function loadTasks() { const d = await api('/api/tasks'); if (d) { tasks = d; renderTasks() } }
+        function renderTasks() { const c = document.getElementById('tList'); let f = [...tasks]; if (filter === 'active') f = f.filter(t => !t.completed); else if (filter === 'completed') f = f.filter(t => t.completed); else if (['high', 'medium', 'low'].includes(filter)) f = f.filter(t => t.priority === filter); const po = { high: 0, medium: 1, low: 2 }; f.sort((a, b) => { if (a.completed !== b.completed) return a.completed ? 1 : -1; if (po[a.priority] !== po[b.priority]) return po[a.priority] - po[b.priority]; return new Date(b.created) - new Date(a.created) }); if (!f.length) { c.innerHTML = `<div class="te"><i class="fas fa-clipboard-check"></i><p>${tasks.length ? 'No matches' : 'No tasks yet'}</p></div>` } else { c.innerHTML = f.map((t, i) => `<div class="ti2 ${t.completed ? 'done' : ''} t-in" style="animation-delay:${i * 20}ms" data-id="${t.id}" role="listitem"><div class="pd ${t.priority}"></div><div class="tc ${t.completed ? 'on' : ''}" data-id="${t.id}" role="checkbox" aria-checked="${t.completed}" tabindex="0">${t.completed ? '<i class="fas fa-check" style="font-size:8px;color:var(--bg)"></i>' : ''}</div><div style="flex:1;min-width:0"><div class="tt">${esc(t.title)}</div>${t.desc ? `<div class="td2">${esc(t.desc)}</div>` : ''}</div><div class="ta"><button class="tb2 eb" data-id="${t.id}" title="Edit"><i class="fas fa-pen"></i></button><button class="tb2 dl" data-id="${t.id}" title="Delete"><i class="fas fa-trash-can"></i></button></div></div>`).join('') } document.getElementById('aCnt').textContent = tasks.filter(t => !t.completed).length; document.getElementById('dCnt').textContent = tasks.filter(t => t.completed).length }
+        async function addTask() { const inp = document.getElementById('tInput'), title = inp.value.trim(); if (!title) { inp.focus(); return } const t = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ title, priority: document.getElementById('pSel').value }) }); if (t) { tasks.unshift(t); renderTasks(); toast('Task added'); inp.value = ''; inp.focus() } }
+        async function toggleTask(id) { const r = await api(`/api/tasks/${id}/toggle`, { method: 'PATCH' }); if (r) { const t = tasks.find(t => t.id === id); if (t) t.completed = r.completed; renderTasks(); toast(r.completed ? 'Done' : 'Reopened', r.completed ? 'success' : 'info') } }
+        async function deleteTask(id) { const el = document.querySelector(`.ti2[data-id="${id}"]`); if (el) { el.classList.remove('t-in'); el.classList.add('t-out'); await new Promise(r => setTimeout(r, 200)) } const r = await api(`/api/tasks/${id}`, { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => t.id !== id); renderTasks(); toast('Deleted', 'error') } }
+        async function clearDone() { const n = tasks.filter(t => t.completed).length; if (!n) { toast('Nothing to clear', 'info'); return } const r = await api('/api/tasks/completed', { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => !t.completed); renderTasks(); toast(`Cleared ${n}`) } }
+        function openEdit(id) { const t = tasks.find(t => t.id === id); if (!t) return; document.getElementById('eTitle').value = t.title; document.getElementById('eDesc').value = t.desc || ''; document.getElementById('ePri').value = t.priority; document.getElementById('eId').value = id; document.getElementById('editModal').classList.remove('hidden'); setTimeout(() => document.getElementById('eTitle').focus(), 80) }
+        function closeEdit() { document.getElementById('editModal').classList.add('hidden') }
+        async function saveEdit(e) { e.preventDefault(); const id = parseInt(document.getElementById('eId').value), title = document.getElementById('eTitle').value.trim(); if (!title) return; const r = await api(`/api/tasks/${id}`, { method: 'PUT', body: JSON.stringify({ title, desc: document.getElementById('eDesc').value.trim(), priority: document.getElementById('ePri').value }) }); if (r) { const t = tasks.find(t => t.id === id); if (t) Object.assign(t, r); renderTasks(); closeEdit(); toast('Updated') } }
+        document.getElementById('tList').addEventListener('click', e => { const ck = e.target.closest('.tc'); if (ck) { toggleTask(parseInt(ck.dataset.id)); return } const ed = e.target.closest('.eb'); if (ed) { openEdit(parseInt(ed.dataset.id)); return } const dl = e.target.closest('.dl'); if (dl) { deleteTask(parseInt(dl.dataset.id)); return } });
+        document.getElementById('tList').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const ck = e.target.closest('.tc'); if (ck) { e.preventDefault(); toggleTask(parseInt(ck.dataset.id)) } } });
+        document.getElementById('addBtn').addEventListener('click', addTask);
+        document.getElementById('tInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask() });
+        document.querySelectorAll('.fc').forEach(c => c.addEventListener('click', () => { document.querySelectorAll('.fc').forEach(x => x.classList.remove('active')); c.classList.add('active'); filter = c.dataset.f; renderTasks() }));
+        document.getElementById('clrBtn').addEventListener('click', clearDone);
+        document.getElementById('editForm').addEventListener('submit', saveEdit);
+        document.getElementById('eCancel').addEventListener('click', closeEdit);
+        document.getElementById('editOv').addEventListener('click', e => { if (e.target === e.currentTarget) closeEdit() });
+        document.getElementById('qBtn').addEventListener('click', loadQuote);
+        document.getElementById('btnClose').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.closeApp() });
+        document.getElementById('btnMin').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.minimizeApp() });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit() });
+        loadSys(); loadQuote(); loadTasks(); setInterval(loadSys, 30000);
+    </script>
+</body>
+
+</html>

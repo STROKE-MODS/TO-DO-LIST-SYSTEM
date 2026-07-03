@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskflow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0A0A0E;
+            --surface: #111116;
+            --card: #16161C;
+            --card-h: #1C1C24;
+            --border: #222230;
+            --border-l: #2E2E3C;
+            --fg: #F0F0F5;
+            --fg2: #C4C4D4;
+            --fg3: #9090A8;
+            --fg-l: #6E6E88;
+            --accent: #E8A838;
+            --accent-d: rgba(232, 168, 56, 0.10);
+            --accent-h: #F0BC56;
+            --danger: #E85454;
+            --danger-d: rgba(232, 84, 84, 0.10);
+            --success: #3ECE7E;
+            --success-d: rgba(62, 206, 126, 0.10);
+            --high: #E85454;
+            --medium: #E8A838;
+            --low: #3ECE7E;
+            --r: 14px;
+            --rs: 10px
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            background: var(--bg);
+            overflow: hidden;
+            height: 100vh;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--fg);
+            -webkit-font-smoothing: antialiased
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-family: 'Space Grotesk', sans-serif
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px
+        }
+
+        body {
+            position: relative
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse 600px 400px at 10% 15%, rgba(232, 168, 56, 0.04), transparent), radial-gradient(ellipse 500px 500px at 90% 85%, rgba(232, 84, 84, 0.025), transparent)
+        }
+
+        /* ── Custom Title Bar ── */
+        .titlebar {
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            -webkit-app-region: drag;
+            background: rgba(10, 10, 14, 0.95);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            z-index: 50;
+            flex-shrink: 0
+        }
+
+        .tb-left {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .tb-logo {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, var(--accent), #D4892A);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bg);
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .tb-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: var(--fg)
+        }
+
+        .tb-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            -webkit-app-region: no-drag
+        }
+
+        .tb-time {
+            font-size: 12px;
+            color: var(--fg3);
+            font-variant-numeric: tabular-nums;
+            margin-right: 8px
+        }
+
+        .tb-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 16px;
+            background: var(--accent-d);
+            color: var(--accent);
+            margin-right: 8px
+        }
+
+        .tb-widget {
+            padding: 5px 14px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--accent-d);
+            color: var(--accent);
+            border: 1px solid rgba(232, 168, 56, 0.2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s
+        }
+
+        .tb-widget:hover {
+            background: rgba(232, 168, 56, 0.18);
+            border-color: rgba(232, 168, 56, 0.35);
+            transform: translateY(-1px)
+        }
+
+        .tb-widget:active {
+            transform: translateY(0)
+        }
+
+        .tb-refresh {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--fg3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 12px
+        }
+
+        .tb-refresh:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-d)
+        }
+
+        .tb-refresh.spin i {
+            animation: spin .6s ease
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0)
+            }
+
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .win-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: var(--fg-l);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.15s
+        }
+
+        .win-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--fg3)
+        }
+
+        .win-btn.close:hover {
+            background: var(--danger);
+            color: #fff
+        }
+
+        /* ── Main Content (scrollable) ── */
+        .main {
+            position: relative;
+            z-index: 1;
+            height: calc(100vh - 42px);
+            overflow-y: auto;
+            padding: 24px 32px 48px
+        }
+
+        .main::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .main::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            max-width: 1100px;
+            margin: 0 auto
+        }
+
+        .full {
+            grid-column: 1/-1
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            overflow: hidden;
+            transition: border-color 0.2s
+        }
+
+        .card:hover {
+            border-color: var(--border-l)
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px 0
+        }
+
+        .card-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--fg-l);
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .card-label i {
+            font-size: 11px;
+            color: var(--accent)
+        }
+
+        .card-body {
+            padding: 14px 20px 18px
+        }
+
+        /* ── CPU ── */
+        .cpu-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px
+        }
+
+        .cpu-cell {
+            background: var(--surface);
+            border-radius: var(--rs);
+            padding: 12px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s
+        }
+
+        .cpu-cell:hover {
+            border-color: var(--border)
+        }
+
+        .cpu-cell.wide {
+            grid-column: 1/-1
+        }
+
+        .cpu-cell .cl {
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--fg-l);
+            margin-bottom: 3px
+        }
+
+        .cpu-cell .cv {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--fg2);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .cpu-cell .cv.hl {
+            color: var(--accent)
+        }
+
+        .mem-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 4px;
+            background: var(--surface);
+            margin-top: 7px;
+            overflow: hidden
+        }
+
+        .mem-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-h));
+            box-shadow: 0 0 10px rgba(232, 168, 56, 0.3);
+            transition: width .8s cubic-bezier(.22, 1, .36, 1)
+        }
+
+        /* ── Quote ── */
+        .quote-wrap {
+            position: relative
+        }
+
+        .quote-text {
+            font-size: 16px;
+            line-height: 1.7;
+            font-weight: 400;
+            color: var(--fg2);
+            font-style: italic;
+            padding-left: 16px;
+            border-left: 3px solid var(--accent)
+        }
+
+        .quote-author {
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--fg3);
+            padding-left: 16px
+        }
+
+        .quote-shuffle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--fg-l);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: all 0.2s
+        }
+
+        .quote-shuffle:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-d)
+        }
+
+        /* ── Tasks ── */
+        .task-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px
+        }
+
+        .t-input-wrap {
+            flex: 1;
+            position: relative
+        }
+
+        .t-input-wrap i {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: var(--fg-l)
+        }
+
+        .t-input {
+            width: 100%;
+            padding: 11px 13px 11px 38px;
+            border-radius: var(--rs);
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: all 0.2s;
+            outline: none
+        }
+
+        .t-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-d)
+        }
+
+        .t-input::placeholder {
+            color: var(--fg-l)
+        }
+
+        .p-select {
+            padding: 11px 34px 11px 13px;
+            border-radius: var(--rs);
+            font-size: 12px;
+            font-weight: 600;
+            font-family: inherit;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--fg2);
+            appearance: none;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236E6E88' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 11px center;
+            transition: all 0.2s;
+            outline: none
+        }
+
+        .p-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-d)
+        }
+
+        .add-btn {
+            padding: 11px 20px;
+            border-radius: var(--rs);
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            background: var(--accent);
+            color: var(--bg);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s;
+            white-space: nowrap
+        }
+
+        .add-btn:hover {
+            background: var(--accent-h);
+            transform: translateY(-1px)
+        }
+
+        .add-btn:active {
+            transform: translateY(0)
+        }
+
+        .filters {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 14px;
+            flex-wrap: wrap
+        }
+
+        .fchip {
+            padding: 5px 13px;
+            border-radius: 14px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: transparent;
+            color: var(--fg-l);
+            border: 1px solid transparent
+        }
+
+        .fchip:hover {
+            color: var(--fg3);
+            background: rgba(255, 255, 255, 0.02)
+        }
+
+        .fchip.active {
+            background: var(--accent-d);
+            color: var(--accent);
+            border-color: rgba(232, 168, 56, 0.15)
+        }
+
+        .tlist {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 3px
+        }
+
+        .tlist::-webkit-scrollbar {
+            width: 4px
+        }
+
+        .tlist::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px
+        }
+
+        .titem {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 13px;
+            border-radius: var(--rs);
+            background: var(--surface);
+            border: 1px solid transparent;
+            transition: all 0.2s
+        }
+
+        .titem:hover {
+            border-color: var(--border);
+            background: var(--card-h)
+        }
+
+        .titem.done {
+            opacity: 0.45
+        }
+
+        .titem.done .ttext {
+            text-decoration: line-through;
+            text-decoration-color: var(--fg3)
+        }
+
+        .tcheck {
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid var(--border-l);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .25s cubic-bezier(.22, 1, .36, 1)
+        }
+
+        .tcheck:hover {
+            border-color: var(--accent);
+            background: var(--accent-d)
+        }
+
+        .tcheck.on {
+            border-color: var(--success);
+            background: var(--success)
+        }
+
+        .tcheck.on i {
+            animation: pop .3s cubic-bezier(.34, 1.56, .64, 1)
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0)
+            }
+
+            50% {
+                transform: scale(1.3)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .pdot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .pdot.high {
+            background: var(--high);
+            box-shadow: 0 0 7px rgba(232, 84, 84, 0.4)
+        }
+
+        .pdot.medium {
+            background: var(--medium);
+            box-shadow: 0 0 7px rgba(232, 168, 56, 0.35)
+        }
+
+        .pdot.low {
+            background: var(--low);
+            box-shadow: 0 0 7px rgba(62, 206, 126, 0.35)
+        }
+
+        .ttext {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--fg);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .tdesc {
+            font-size: 11px;
+            color: var(--fg3);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px
+        }
+
+        .tacts {
+            display: flex;
+            gap: 2px;
+            opacity: 0;
+            transition: opacity .15s
+        }
+
+        .titem:hover .tacts {
+            opacity: 1
+        }
+
+        .tab {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--fg3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: all .12s
+        }
+
+        .tab:hover {
+            background: var(--danger-d);
+            color: var(--danger)
+        }
+
+        .tab.edb:hover {
+            background: var(--accent-d);
+            color: var(--accent)
+        }
+
+        .tfooter {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border)
+        }
+
+        .tcount {
+            font-size: 12px;
+            color: var(--fg3)
+        }
+
+        .tcount span {
+            font-weight: 700;
+            color: var(--fg2)
+        }
+
+        .clr-btn {
+            font-size: 11px;
+            font-weight: 600;
+            font-family: inherit;
+            padding: 6px 12px;
+            border-radius: 7px;
+            border: none;
+            cursor: pointer;
+            background: var(--danger-d);
+            color: var(--danger);
+            transition: all 0.2s
+        }
+
+        .clr-btn:hover {
+            background: rgba(232, 84, 84, 0.18)
+        }
+
+        .tempty {
+            text-align: center;
+            padding: 36px 0;
+            color: var(--fg-l)
+        }
+
+        .tempty i {
+            font-size: 28px;
+            opacity: 0.25;
+            display: block;
+            margin-bottom: 8px
+        }
+
+        .tempty p {
+            font-size: 13px;
+            color: var(--fg3)
+        }
+
+        .expand-hint {
+            font-size: 12px;
+            color: var(--fg-l);
+            text-align: center;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px dashed var(--border);
+            border-radius: var(--rs);
+            transition: all 0.2s
+        }
+
+        .expand-hint i {
+            color: var(--accent);
+            font-size: 13px
+        }
+
+        .expand-hint:hover {
+            border-color: var(--accent);
+            color: var(--fg3)
+        }
+
+        .skel {
+            background: linear-gradient(90deg, var(--surface) 25%, rgba(255, 255, 255, 0.03) 50%, var(--surface) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 5px
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0
+            }
+
+            100% {
+                background-position: -200% 0
+            }
+        }
+
+        @keyframes taskIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        @keyframes taskOut {
+            from {
+                opacity: 1;
+                transform: translateX(0)
+            }
+
+            to {
+                opacity: 0;
+                transform: translateX(35px)
+            }
+        }
+
+        .t-in {
+            animation: taskIn .3s cubic-bezier(.22, 1, .36, 1) forwards
+        }
+
+        .t-out {
+            animation: taskOut .25s ease forwards
+        }
+
+        #toasts {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 7px
+        }
+
+        .toast {
+            padding: 10px 18px;
+            border-radius: var(--rs);
+            font-size: 12px;
+            font-weight: 500;
+            background: var(--card);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            animation: toastIn .3s cubic-bezier(.22, 1, .36, 1)
+        }
+
+        .toast.out {
+            animation: toastOut .25s ease forwards
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(.96)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        @keyframes toastOut {
+            from {
+                opacity: 1
+            }
+
+            to {
+                opacity: 0;
+                transform: translateY(10px)
+            }
+        }
+
+        .modal-ov {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn .2s ease
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(.97)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        .modal-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 26px;
+            width: 90%;
+            max-width: 440px;
+            animation: slideUp .3s cubic-bezier(.22, 1, .36, 1)
+        }
+
+        .modal-box h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 18px;
+            color: var(--fg)
+        }
+
+        .mfield {
+            margin-bottom: 12px
+        }
+
+        .mfield label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--fg-l);
+            margin-bottom: 5px
+        }
+
+        .mfield input,
+        .mfield textarea,
+        .mfield select {
+            width: 100%;
+            padding: 10px 13px;
+            border-radius: var(--rs);
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: all 0.2s;
+            resize: none;
+            outline: none
+        }
+
+        .mfield input:focus,
+        .mfield textarea:focus,
+        .mfield select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-d)
+        }
+
+        .mfield select {
+            appearance: none;
+            padding-right: 30px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236E6E88' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 11px center
+        }
+
+        .mactions {
+            display: flex;
+            gap: 9px;
+            margin-top: 18px
+        }
+
+        .mactions button {
+            flex: 1;
+            padding: 10px;
+            border-radius: var(--rs);
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none
+        }
+
+        .mbtn-cancel {
+            background: var(--surface);
+            color: var(--fg3);
+            border: 1px solid var(--border) !important
+        }
+
+        .mbtn-cancel:hover {
+            color: var(--fg2);
+            border-color: var(--border-l) !important
+        }
+
+        .mbtn-save {
+            background: var(--accent);
+            color: var(--bg)
+        }
+
+        .mbtn-save:hover {
+            background: var(--accent-h)
+        }
+
+        @media(max-width:768px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+
+            .cpu-grid {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .main {
+                padding: 16px 14px 36px
+            }
+
+            .task-controls {
+                flex-direction: column
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="toasts"></div>
+
+    <div id="editModal" class="hidden">
+        <div class="modal-ov" id="editOv">
+            <div class="modal-box" role="dialog" aria-modal="true">
+                <h3>Edit Task</h3>
+                <form id="editForm">
+                    <div class="mfield"><label>Title</label><input id="eTitle" type="text" required maxlength="120">
+                    </div>
+                    <div class="mfield"><label>Description</label><textarea id="eDesc" rows="2"
+                            maxlength="200"></textarea></div>
+                    <div class="mfield"><label>Priority</label>
+                        <select id="ePri">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                    <input type="hidden" id="eId">
+                    <div class="mactions">
+                        <button type="button" class="mbtn-cancel" id="eCancel">Cancel</button>
+                        <button type="submit" class="mbtn-save">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Title Bar -->
+    <div class="titlebar">
+        <div class="tb-left">
+            <div class="tb-logo"><i class="fas fa-bolt"></i></div>
+            <span class="tb-title">Taskflow</span>
+        </div>
+        <div class="tb-right">
+            <span class="tb-time" id="clock"></span>
+            <span class="tb-badge" id="badge">0 tasks</span>
+            <button class="tb-widget" id="widgetBtn"><i class="fas fa-desktop"></i> Launch Widget</button>
+            <button class="tb-refresh" id="refreshBtn"><i class="fas fa-arrows-rotate"></i></button>
+            <button class="win-btn" id="btnMin" title="Minimize"><i class="fas fa-minus"></i></button>
+            <button class="win-btn" id="btnMax" title="Maximize"><i class="far fa-square"></i></button>
+            <button class="win-btn close" id="btnClose" title="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="main">
+        <div class="grid">
+
+            <div class="card">
+                <div class="card-head">
+                    <div class="card-label"><i class="fas fa-microchip"></i> System Configuration</div>
+                </div>
+                <div class="card-body" id="cpuBox">
+                    <div class="cpu-grid">
+                        <div class="cpu-cell wide">
+                            <div class="skel" style="height:11px;width:70%;margin-bottom:5px"></div>
+                            <div class="skel" style="height:9px;width:90%"></div>
+                        </div>
+                        <div class="cpu-cell">
+                            <div class="skel" style="height:11px;width:50%;margin-bottom:5px"></div>
+                            <div class="skel" style="height:9px;width:70%"></div>
+                        </div>
+                        <div class="cpu-cell">
+                            <div class="skel" style="height:11px;width:60%;margin-bottom:5px"></div>
+                            <div class="skel" style="height:9px;width:80%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <div class="card-label"><i class="fas fa-quote-left"></i> Daily Inspiration</div>
+                </div>
+                <div class="card-body">
+                    <div class="quote-wrap">
+                        <button class="quote-shuffle" id="qBtn"><i class="fas fa-shuffle"></i></button>
+                        <div id="qBox">
+                            <div class="skel" style="height:13px;width:85%;margin-bottom:5px"></div>
+                            <div class="skel" style="height:13px;width:60%;margin-bottom:5px"></div>
+                            <div class="skel" style="height:9px;width:25%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full">
+                <div class="card-head">
+                    <div class="card-label"><i class="fas fa-list-check"></i> Tasks</div>
+                    <div id="taskStats" style="font-size:11px;color:var(--fg3);font-weight:600"></div>
+                </div>
+                <div class="card-body">
+                    <div class="task-controls">
+                        <div class="t-input-wrap"><i class="fas fa-plus"></i><input type="text" class="t-input"
+                                id="tInput" placeholder="What needs to be done?" maxlength="120"></div>
+                        <select class="p-select" id="pSel">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                        <button class="add-btn" id="addBtn"><i class="fas fa-plus" style="font-size:11px"></i> Add
+                            Task</button>
+                    </div>
+                    <div class="filters">
+                        <button class="fchip active" data-f="all">All</button>
+                        <button class="fchip" data-f="active">Active</button>
+                        <button class="fchip" data-f="completed">Completed</button>
+                        <span
+                            style="width:1px;height:14px;background:var(--border);margin:0 5px;align-self:center"></span>
+                        <button class="fchip" data-f="high"><span class="pdot high"
+                                style="display:inline-block;width:6px;height:6px;margin-right:3px;vertical-align:middle"></span>High</button>
+                        <button class="fchip" data-f="medium"><span class="pdot medium"
+                                style="display:inline-block;width:6px;height:6px;margin-right:3px;vertical-align:middle"></span>Medium</button>
+                        <button class="fchip" data-f="low"><span class="pdot low"
+                                style="display:inline-block;width:6px;height:6px;margin-right:3px;vertical-align:middle"></span>Low</button>
+                    </div>
+                    <div class="tlist" id="tList" role="list"></div>
+                    <div class="tfooter">
+                        <div class="tcount"><span id="aCnt">0</span> active &middot; <span id="dCnt">0</span> completed
+                        </div>
+                        <button class="clr-btn" id="clrBtn"><i class="fas fa-broom"
+                                style="margin-right:4px;font-size:10px"></i>Clear completed</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full">
+                <div class="card-body" style="padding:0">
+                    <div class="expand-hint"><i class="fas fa-puzzle-piece"></i> More features coming soon — your
+                        expansion area</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let tasks = [], filter = 'all';
+        async function api(u, o = {}) { try { const r = await fetch(u, { headers: { 'Content-Type': 'application/json' }, ...o }); if (!r.ok) throw new Error(r.status); return await r.json() } catch (e) { console.error(e); return null } }
+        function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML }
+        function toast(m, t = 'success') { const c = document.getElementById('toasts'), ic = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' }, cl = { success: 'var(--success)', error: 'var(--danger)', info: 'var(--accent)' }, el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<i class="fas ${ic[t]}" style="color:${cl[t]}"></i> ${m}`; c.appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250) }, 2500) }
+
+        function updateClock() { const n = new Date(); document.getElementById('clock').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '  ' + n.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) }
+        updateClock(); setInterval(updateClock, 10000);
+
+        async function loadSys() { const d = await api('/api/system'); if (!d) return; const s = d.cpuModel.replace(/\(R\)|\(TM\)|CPU|@.*|GHz/gi, '').replace(/\s+/g, ' ').trim(); document.getElementById('cpuBox').innerHTML = `<div class="cpu-grid"><div class="cpu-cell wide"><div class="cl">Processor</div><div class="cv" title="${esc(d.cpuModel)}">${esc(s)}</div></div><div class="cpu-cell"><div class="cl">Cores</div><div class="cv hl">${d.cores} Threads</div></div><div class="cpu-cell"><div class="cl">Clock Speed</div><div class="cv">${d.speed} MHz</div></div><div class="cpu-cell"><div class="cl">Platform</div><div class="cv">${esc(d.platform)} ${esc(d.arch)}</div></div><div class="cpu-cell"><div class="cl">Uptime</div><div class="cv">${d.uptime}</div></div><div class="cpu-cell"><div class="cl">Node.js</div><div class="cv">${esc(d.nodeVersion)}</div></div><div class="cpu-cell wide"><div class="cl">Memory — ${d.usedMemory} GB / ${d.totalMemory} GB (${d.memoryPercent}%)</div><div class="mem-track"><div class="mem-fill" style="width:0%"></div></div></div></div>`; requestAnimationFrame(() => requestAnimationFrame(() => { const b = document.querySelector('.mem-fill'); if (b) b.style.width = Math.min(parseFloat(d.memoryPercent), 100) + '%' })) }
+
+        async function loadQuote() { const d = await api('/api/quote'); if (!d) return; const el = document.getElementById('qBox'); el.style.opacity = '0'; el.style.transform = 'translateY(5px)'; setTimeout(() => { el.innerHTML = `<div class="quote-text">"${esc(d.text)}"</div><div class="quote-author">— ${esc(d.author)}</div>`; el.style.transition = 'all .4s ease'; el.style.opacity = '1'; el.style.transform = 'translateY(0)' }, 150) }
+
+        async function loadTasks() { const d = await api('/api/tasks'); if (d) { tasks = d; renderTasks() } }
+
+        function renderTasks() { const c = document.getElementById('tList'); let f = [...tasks]; if (filter === 'active') f = f.filter(t => !t.completed); else if (filter === 'completed') f = f.filter(t => t.completed); else if (['high', 'medium', 'low'].includes(filter)) f = f.filter(t => t.priority === filter); const po = { high: 0, medium: 1, low: 2 }; f.sort((a, b) => { if (a.completed !== b.completed) return a.completed ? 1 : -1; if (po[a.priority] !== po[b.priority]) return po[a.priority] - po[b.priority]; return new Date(b.created) - new Date(a.created) }); if (!f.length) { c.innerHTML = `<div class="tempty"><i class="fas fa-clipboard-check"></i><p>${tasks.length ? 'No tasks match this filter' : 'No tasks yet — add one above'}</p></div>` } else { c.innerHTML = f.map((t, i) => `<div class="titem ${t.completed ? 'done' : ''} t-in" style="animation-delay:${i * 30}ms" data-id="${t.id}" role="listitem"><div class="pdot ${t.priority}"></div><div class="tcheck ${t.completed ? 'on' : ''}" data-id="${t.id}" role="checkbox" aria-checked="${t.completed}" tabindex="0">${t.completed ? '<i class="fas fa-check" style="font-size:10px;color:var(--bg)"></i>' : ''}</div><div style="flex:1;min-width:0"><div class="ttext">${esc(t.title)}</div>${t.desc ? `<div class="tdesc">${esc(t.desc)}</div>` : ''}</div><div class="tacts"><button class="tab edb" data-id="${t.id}" title="Edit"><i class="fas fa-pen"></i></button><button class="tab dlb" data-id="${t.id}" title="Delete"><i class="fas fa-trash-can"></i></button></div></div>`).join('') } const ac = tasks.filter(t => !t.completed).length, dc = tasks.filter(t => t.completed).length; document.getElementById('aCnt').textContent = ac; document.getElementById('dCnt').textContent = dc; document.getElementById('badge').textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`; document.getElementById('taskStats').textContent = `${ac} remaining` }
+
+        async function addTask() { const inp = document.getElementById('tInput'), title = inp.value.trim(); if (!title) { inp.focus(); return } const t = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ title, priority: document.getElementById('pSel').value }) }); if (t) { tasks.unshift(t); renderTasks(); toast('Task added'); inp.value = ''; inp.focus() } }
+        async function toggleTask(id) { const r = await api(`/api/tasks/${id}/toggle`, { method: 'PATCH' }); if (r) { const t = tasks.find(t => t.id === id); if (t) t.completed = r.completed; renderTasks(); toast(r.completed ? 'Task completed' : 'Task reopened', r.completed ? 'success' : 'info') } }
+        async function deleteTask(id) { const el = document.querySelector(`.titem[data-id="${id}"]`); if (el) { el.classList.remove('t-in'); el.classList.add('t-out'); await new Promise(r => setTimeout(r, 250)) } const r = await api(`/api/tasks/${id}`, { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => t.id !== id); renderTasks(); toast('Task deleted', 'error') } }
+        async function clearDone() { const n = tasks.filter(t => t.completed).length; if (!n) { toast('Nothing to clear', 'info'); return } const r = await api('/api/tasks/completed', { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => !t.completed); renderTasks(); toast(`Cleared ${n} task${n > 1 ? 's' : ''}`) } }
+
+        function openEdit(id) { const t = tasks.find(t => t.id === id); if (!t) return; document.getElementById('eTitle').value = t.title; document.getElementById('eDesc').value = t.desc || ''; document.getElementById('ePri').value = t.priority; document.getElementById('eId').value = id; document.getElementById('editModal').classList.remove('hidden'); setTimeout(() => document.getElementById('eTitle').focus(), 80) }
+        function closeEdit() { document.getElementById('editModal').classList.add('hidden') }
+        async function saveEdit(e) { e.preventDefault(); const id = parseInt(document.getElementById('eId').value), title = document.getElementById('eTitle').value.trim(); if (!title) return; const r = await api(`/api/tasks/${id}`, { method: 'PUT', body: JSON.stringify({ title, desc: document.getElementById('eDesc').value.trim(), priority: document.getElementById('ePri').value }) }); if (r) { const t = tasks.find(t => t.id === id); if (t) Object.assign(t, r); renderTasks(); closeEdit(); toast('Task updated') } }
+
+        document.getElementById('tList').addEventListener('click', e => { const ck = e.target.closest('.tcheck'); if (ck) { toggleTask(parseInt(ck.dataset.id)); return } const ed = e.target.closest('.edb'); if (ed) { openEdit(parseInt(ed.dataset.id)); return } const dl = e.target.closest('.dlb'); if (dl) { deleteTask(parseInt(dl.dataset.id)); return } });
+        document.getElementById('tList').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const ck = e.target.closest('.tcheck'); if (ck) { e.preventDefault(); toggleTask(parseInt(ck.dataset.id)) } } });
+        document.getElementById('addBtn').addEventListener('click', addTask);
+        document.getElementById('tInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTask() });
+        document.querySelectorAll('.fchip').forEach(c => c.addEventListener('click', () => { document.querySelectorAll('.fchip').forEach(x => x.classList.remove('active')); c.classList.add('active'); filter = c.dataset.f; renderTasks() }));
+        document.getElementById('clrBtn').addEventListener('click', clearDone);
+        document.getElementById('editForm').addEventListener('submit', saveEdit);
+        document.getElementById('eCancel').addEventListener('click', closeEdit);
+        document.getElementById('editOv').addEventListener('click', e => { if (e.target === e.currentTarget) closeEdit() });
+        document.getElementById('qBtn').addEventListener('click', loadQuote);
+        document.getElementById('refreshBtn').addEventListener('click', () => { const b = document.getElementById('refreshBtn'); b.classList.add('spin'); setTimeout(() => b.classList.remove('spin'), 600); loadSys(); loadQuote(); loadTasks() });
+
+        // Window controls
+        document.getElementById('btnClose').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.closeApp() });
+        document.getElementById('btnMin').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.minimizeApp() });
+        document.getElementById('btnMax').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.maximizeApp() });
+
+        // Widget launch
+        document.getElementById('widgetBtn').addEventListener('click', () => {
+            if (window.electronAPI && window.electronAPI.openWidget) { window.electronAPI.openWidget(); toast('Widget launched on desktop', 'info') }
+        });
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit() });
+        loadSys(); loadQuote(); loadTasks(); setInterval(loadSys, 30000);
+    </script>
+</body>
+
+</html>
