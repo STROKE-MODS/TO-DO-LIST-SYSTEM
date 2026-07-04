@@ -2,78 +2,189 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3456;
-const DATA_DIR = path.join(__dirname, 'data');
-const DATA_FILE = path.join(DATA_DIR, 'tasks.json');
+const D = path.join(__dirname, 'data');
+const TASKS = path.join(D, 'tasks.json');
+const STREAKS = path.join(D, 'streaks.json');
+const USER = path.join(D, 'user.json');
+const SPOT = path.join(D, 'spotify.json');
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/widget', (req, res) => res.sendFile(path.join(__dirname, 'public', 'widget.html')));
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(D)) fs.mkdirSync(D, { recursive: true });
 
-function readTasks() { try { return fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) : []; } catch { return []; } }
-function writeTasks(t) { fs.writeFileSync(DATA_FILE, JSON.stringify(t, null, 2), 'utf8'); }
+const R = (f, d) => { try { return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d; } catch { return d; } };
+const W = (f, d) => fs.writeFileSync(f, JSON.stringify(d, null, 2), 'utf8');
+const rT = () => R(TASKS, []);
+const wT = t => W(TASKS, t);
+const rS = () => R(STREAKS, { dates: [] });
+const wS = s => W(STREAKS, s);
+const rU = () => R(USER, { loggedIn: false });
+const wU = u => W(USER, u);
+const rSp = () => R(SPOT, { connected: false });
+const wSp = s => W(SPOT, s);
+const today = () => new Date().toISOString().split('T')[0];
 
-const QUOTES = [
-    { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
-    { text: "Focus on being productive instead of busy.", author: "Tim Ferriss" },
-    { text: "You don't have to see the whole staircase, just take the first step.", author: "Martin Luther King Jr." },
-    { text: "Amateurs sit and wait for inspiration, the rest of us just get up and go to work.", author: "Stephen King" },
-    { text: "The way to get started is to quit talking and begin doing.", author: "Walt Disney" },
-    { text: "Your future is created by what you do today, not tomorrow.", author: "Robert Kiyosaki" },
-    { text: "Do the hard jobs first. The easy jobs will take care of themselves.", author: "Dale Carnegie" },
-    { text: "Action is the foundational key to all success.", author: "Pablo Picasso" },
-    { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
-    { text: "Success is the sum of small efforts repeated day in and day out.", author: "Robert Collier" },
-    { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
-    { text: "Discipline is the bridge between goals and accomplishment.", author: "Jim Rohn" },
-    { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
-    { text: "Start where you are. Use what you have. Do what you can.", author: "Arthur Ashe" },
-    { text: "What you do today can improve all your tomorrows.", author: "Ralph Marston" }
+function recStreak() { const s = rS(); const d = today(); if (!s.dates.includes(d)) { s.dates.push(d); s.dates.sort(); wS(s); } }
+function remStreak() { const s = rS(); if (!rT().filter(t => t.completed).length) { s.dates = s.dates.filter(x => x !== today()); wS(s); } }
+
+function calcStreaks() {
+  const s = rS(); const dates = [...new Set(s.dates)].sort().reverse();
+  if (!dates.length) return { current: 0, best: 0, thisWeek: 0, totalDays: 0 };
+  let cur = 0; const ck = new Date(); ck.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 365; i++) { const ds = ck.toISOString().split('T')[0]; if (dates.includes(ds)) { cur++; ck.setDate(ck.getDate() - 1); } else if (i === 0) { ck.setDate(ck.getDate() - 1); } else break; }
+  let best = 0, run = 0, prev = '';
+  for (const d of dates) { const e = prev ? new Date(new Date(prev).getTime() + 86400000).toISOString().split('T')[0] : d; if (d === e || !prev) run++; else run = 1; best = Math.max(best, run); prev = d; }
+  const now = new Date(); const ws = new Date(now); ws.setDate(now.getDate() - now.getDay()); ws.setHours(0, 0, 0, 0);
+  return { current: cur, best, thisWeek: dates.filter(d => new Date(d) >= ws).length, totalDays: dates.length };
+}
+
+function aiReview(task) {
+  const f = (task.title + ' ' + (task.desc || '')).toLowerCase();
+  const w = f.split(/\s+/).filter(x => x.length > 0);
+  let cx = 0;
+  cx += Math.min((f.match(/\b(and|or|also|plus|then|after|before|while|along with)\b/g) || []).length * 15, 30);
+  cx += Math.min((f.match(/\d+[.)]\s|[a-z][.)]\s|(first|second|third|finally)\b/g) || []).length * 10, 20);
+  cx += Math.min(w.length * 1.2, 18);
+  cx += Math.min((f.match(/\b(do|make|fix|work on|handle|deal with|check|look into|update|review)\b/g) || []).length * 8, 8);
+  cx += Math.min((f.match(/\b(code|program|develop|build|design|implement|integrate|deploy|debug)\b/g) || []).length * 7, 21);
+  cx = Math.min(Math.round(cx), 100);
+  let lv, cl, tm;
+  if (cx <= 25) { lv = 'Simple'; cl = 'low'; tm = '15-30 min'; }
+  else if (cx <= 50) { lv = 'Moderate'; cl = 'medium'; tm = '30-60 min'; }
+  else if (cx <= 75) { lv = 'Complex'; cl = 'high'; tm = '1-3 hours'; }
+  else { lv = 'Highly Complex'; cl = 'high'; tm = '3+ hours'; }
+  let sg = [];
+  if ((f.match(/\b(and|or|also)\b/g) || []).length >= 2) sg.push({ icon: 'fa-scissors', text: 'Contains multiple combined actions — split into separate focused tasks.' });
+  if (/\b(meet|call|discuss|talk|sync|standup)\b/i.test(f)) sg.push({ icon: 'fa-clock', text: 'Meeting task — prepare a 3-point agenda to keep it under 30 min.' });
+  if (/\b(learn|study|read|course|tutorial|practice)\b/i.test(f)) sg.push({ icon: 'fa-brain', text: 'Learning task — use Pomodoro (25 min focus / 5 min break) for retention.' });
+  if (/\b(write|draft|document|report|email|proposal)\b/i.test(f)) sg.push({ icon: 'fa-pen-fancy', text: 'Writing task — outline first, then write without editing, revise separately.' });
+  if (/\b(bug|fix|error|issue|crash|broken)\b/i.test(f)) sg.push({ icon: 'fa-bug', text: 'Debug task — reproduce, isolate root cause, fix, verify, prevent recurrence.' });
+  if (/\b(urgent|asap|critical)\b/.test(f) && task.priority !== 'high') sg.push({ icon: 'fa-triangle-exclamation', text: `Urgency detected but priority is "${task.priority}" — consider upgrading.` });
+  if (w.length < 5) sg.push({ icon: 'fa-magnifying-glass', text: 'Too vague — specify "what exactly", "by when", and what "done" looks like.' });
+  if (!sg.length) sg.push({ icon: 'fa-lightbulb', text: 'Well-defined task! Add a time estimate and link relevant resources.' });
+  let sc = 65; sc += w.length > 5 ? 10 : -5; sc += task.desc ? 10 : -10; sc -= (f.match(/\b(and|or|also)\b/g) || []).length * 8;
+  return { complexity: cx, level: lv, color: cl, time: tm, suggestions: sg, score: Math.max(0, Math.min(100, Math.round(sc))) };
+}
+
+function calcStats() {
+  const tasks = rT(); const streaks = calcStreaks();
+  const total = tasks.length, done = tasks.filter(t => t.completed).length;
+  const rate = total ? Math.round((done / total) * 100) : 0;
+  const dates = [...new Set(tasks.map(t => t.created ? t.created.split('T')[0] : null).filter(Boolean))];
+  const da = Math.max(dates.length, 1), daily = total / da;
+  const pct = (u, a, s) => Math.min(99, Math.max(1, Math.round(50 + ((u - a) / s) * 17)));
+  const pD = pct(daily, 2.8, 1.5), pR = pct(rate, 62, 15), pS = pct(streaks.current, 2.1, 2), pB = pct(streaks.best, 5.3, 4);
+  return { total, done, active: total - done, rate, daysActive: da, dailyRate: daily.toFixed(1), streaks, percentiles: { daily: pD, rate: pR, streak: pS, best: pB, overall: Math.round((pD + pR + pS + pB) / 4) } };
+}
+
+function genV() { return crypto.randomBytes(32).toString('base64url'); }
+function genC(v) { return crypto.createHash('sha256').update(v).digest('base64url'); }
+
+const Q = [
+  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+  { text: "Focus on being productive instead of busy.", author: "Tim Ferriss" },
+  { text: "You don't have to see the whole staircase, just take the first step.", author: "Martin Luther King Jr." },
+  { text: "The way to get started is to quit talking and begin doing.", author: "Walt Disney" },
+  { text: "Your future is created by what you do today, not tomorrow.", author: "Robert Kiyosaki" },
+  { text: "Do the hard jobs first. The easy jobs will take care of themselves.", author: "Dale Carnegie" },
+  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+  { text: "Success is the sum of small efforts repeated day in and day out.", author: "Robert Collier" },
+  { text: "Discipline is the bridge between goals and accomplishment.", author: "Jim Rohn" },
+  { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+  { text: "Start where you are. Use what you have. Do what you can.", author: "Arthur Ashe" }
 ];
 
 app.get('/api/system', (req, res) => {
-    const c = os.cpus(), tot = os.totalmem() / (1024 ** 3), free = os.freemem() / (1024 ** 3), used = tot - free;
-    const h = Math.floor(os.uptime() / 3600), m = Math.floor((os.uptime() % 3600) / 60);
-    res.json({ cpuModel: c[0]?.model || 'Unknown', cores: c.length, speed: c[0]?.speed || 0, platform: os.platform(), arch: os.arch(), hostname: os.hostname(), totalMemory: tot.toFixed(1), usedMemory: used.toFixed(1), memoryPercent: ((used / tot) * 100).toFixed(1), uptime: `${h}h ${m}m`, nodeVersion: process.version, loadAvg: os.loadavg().map(l => l.toFixed(2)) });
+  const c = os.cpus(), tot = os.totalmem() / (1024 ** 3), free = os.freemem() / (1024 ** 3), used = tot - free;
+  res.json({ cpuModel: c[0]?.model || 'Unknown', cores: c.length, speed: c[0]?.speed || 0, platform: os.platform(), arch: os.arch(), hostname: os.hostname(), totalMemory: tot.toFixed(1), usedMemory: used.toFixed(1), memoryPercent: ((used / tot) * 100).toFixed(1), uptime: `${Math.floor(os.uptime() / 3600)}h ${Math.floor((os.uptime() % 3600) / 60)}m`, nodeVersion: process.version });
 });
 
-app.get('/api/quote', (req, res) => res.json(QUOTES[Math.floor(Math.random() * QUOTES.length)]));
-app.get('/api/tasks', (req, res) => res.json(readTasks()));
+app.get('/api/quote', (req, res) => res.json(Q[Math.floor(Math.random() * Q.length)]));
 
-app.post('/api/tasks', (req, res) => {
-    const { title, desc, priority } = req.body;
-    if (!title || !title.trim()) return res.status(400).json({ error: 'Title required' });
-    const tasks = readTasks();
-    const t = { id: Date.now() + Math.floor(Math.random() * 1000), title: title.trim(), desc: (desc || '').trim(), priority: ['low', 'medium', 'high'].includes(priority) ? priority : 'medium', completed: false, created: new Date().toISOString() };
-    tasks.unshift(t); writeTasks(tasks); res.status(201).json(t);
+app.get('/api/tasks', (req, res) => res.json(rT()));
+app.post('/api/tasks', (req, res) => { const { title, desc, priority } = req.body; if (!title || !title.trim()) return res.status(400).json({ error: 'Title required' }); const t = rT(); const n = { id: Date.now() + Math.floor(Math.random() * 1000), title: title.trim(), desc: (desc || '').trim(), priority: ['low', 'medium', 'high'].includes(priority) ? priority : 'medium', completed: false, created: new Date().toISOString() }; t.unshift(n); wT(t); res.status(201).json(n); });
+app.patch('/api/tasks/:id/toggle', (req, res) => { const t = rT(), x = t.find(t => t.id === parseInt(req.params.id)); if (!x) return res.status(404).json({ error: 'Not found' }); x.completed = !x.completed; wT(t); if (x.completed) recStreak(); else remStreak(); res.json(x); });
+app.put('/api/tasks/:id', (req, res) => { const t = rT(), i = t.findIndex(t => t.id === parseInt(req.params.id)); if (i === -1) return res.status(404).json({ error: 'Not found' }); const { title, desc, priority } = req.body; if (title !== undefined) t[i].title = title.trim(); if (desc !== undefined) t[i].desc = desc.trim(); if (priority !== undefined && ['low', 'medium', 'high'].includes(priority)) t[i].priority = priority; wT(t); res.json(t[i]); });
+app.delete('/api/tasks/:id', (req, res) => { let t = rT(); const b = t.length; t = t.filter(t => t.id !== parseInt(req.params.id)); if (t.length === b) return res.status(404).json({ error: 'Not found' }); wT(t); remStreak(); res.json({ success: true }); });
+app.delete('/api/tasks/completed', (req, res) => { wT(rT().filter(t => !t.completed)); remStreak(); res.json({ success: true }); });
+app.post('/api/tasks/:id/review', (req, res) => { const t = rT(), x = t.find(t => t.id === parseInt(req.params.id)); if (!x) return res.status(404).json({ error: 'Not found' }); res.json(aiReview(x)); });
+app.get('/api/streaks', (req, res) => res.json(calcStreaks()));
+app.get('/api/stats', (req, res) => res.json(calcStats()));
+
+// Google
+app.post('/api/google/setup', (req, res) => {
+  const { clientId } = req.body; if (!clientId) return res.status(400).json({ error: 'Client ID required' });
+  const v = genV(), c = genC(v); const u = rU(); u.clientId = clientId; u.codeVerifier = v; wU(u);
+  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://localhost:${PORT}/google/callback`, scope: 'openid email profile', code_challenge_method: 'S256', code_challenge: c, access_type: 'offline', prompt: 'select_account' });
+  res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${p.toString()}` });
 });
 
-app.patch('/api/tasks/:id/toggle', (req, res) => {
-    const tasks = readTasks(), t = tasks.find(t => t.id === parseInt(req.params.id));
-    if (!t) return res.status(404).json({ error: 'Not found' });
-    t.completed = !t.completed; writeTasks(tasks); res.json(t);
+app.get('/google/callback', async (req, res) => {
+  const code = req.query.code; if (!code) return res.send('Error. Close this tab.');
+  const u = rU();
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `http://localhost:${PORT}/google/callback`, client_id: u.clientId, code_verifier: u.codeVerifier }) });
+    if (!r.ok) return res.send('Auth failed. Close this tab.');
+    const d = await r.json();
+    const p = await (await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: `Bearer ${d.access_token}` } })).json();
+    u.loggedIn = true; u.name = p.name; u.email = p.email; u.picture = p.picture; u.accessToken = d.access_token; u.refreshToken = d.refresh_token; u.expiresAt = Date.now() + d.expires_in * 1000; wU(u);
+    res.send(`<html><body style="background:#0A0A0E;color:#F0F0F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><div style="font-size:48px;margin-bottom:16px">✓</div><h2 style="color:#3ECE7E">Welcome, ${p.given_name || p.name}!</h2><p style="color:#9090A8;margin-top:8px">Close this tab.</p></div></body></html>`);
+  } catch (e) { res.send(`Error: ${e.message}`); }
 });
 
-app.put('/api/tasks/:id', (req, res) => {
-    const tasks = readTasks(), i = tasks.findIndex(t => t.id === parseInt(req.params.id));
-    if (i === -1) return res.status(404).json({ error: 'Not found' });
-    const { title, desc, priority } = req.body;
-    if (title !== undefined) tasks[i].title = title.trim();
-    if (desc !== undefined) tasks[i].desc = desc.trim();
-    if (priority !== undefined && ['low', 'medium', 'high'].includes(priority)) tasks[i].priority = priority;
-    writeTasks(tasks); res.json(tasks[i]);
+app.get('/api/google/profile', async (req, res) => {
+  const u = rU(); if (!u.loggedIn) return res.json({ loggedIn: false });
+  if (Date.now() >= u.expiresAt && u.refreshToken) {
+    try { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken, client_id: u.clientId }) }); if (r.ok) { const d = await r.json(); u.accessToken = d.access_token; u.expiresAt = Date.now() + d.expires_in * 1000; wU(u); } else { u.loggedIn = false; wU(u); return res.json({ loggedIn: false }); } } catch { u.loggedIn = false; wU(u); return res.json({ loggedIn: false }); }
+  }
+  res.json({ loggedIn: true, name: u.name, email: u.email, picture: u.picture });
 });
 
-app.delete('/api/tasks/:id', (req, res) => {
-    let tasks = readTasks(); const b = tasks.length;
-    tasks = tasks.filter(t => t.id !== parseInt(req.params.id));
-    if (tasks.length === b) return res.status(404).json({ error: 'Not found' });
-    writeTasks(tasks); res.json({ success: true });
+app.delete('/api/google/logout', (req, res) => { wU({ loggedIn: false }); res.json({ success: true }); });
+
+// Spotify
+app.post('/api/spotify/setup', (req, res) => {
+  const { clientId } = req.body; if (!clientId) return res.status(400).json({ error: 'Client ID required' });
+  const v = genV(), c = genC(v); const s = rSp(); s.clientId = clientId; s.codeVerifier = v; s.connected = false; wSp(s);
+  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://localhost:${PORT}/spotify/callback`, scope: 'user-read-currently-playing user-read-playback-state', code_challenge_method: 'S256', code_challenge: c });
+  res.json({ url: `https://accounts.spotify.com/authorize?${p.toString()}` });
 });
 
-app.delete('/api/tasks/completed', (req, res) => { writeTasks(readTasks().filter(t => !t.completed)); res.json({ success: true }); });
+app.get('/spotify/callback', async (req, res) => {
+  const code = req.query.code; if (!code) return res.send('Error. Close this tab.');
+  const s = rSp();
+  try {
+    const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `http://localhost:${PORT}/spotify/callback`, client_id: s.clientId, code_verifier: s.codeVerifier }) });
+    if (!r.ok) return res.send('Auth failed. Close this tab.');
+    const d = await r.json(); s.accessToken = d.access_token; s.refreshToken = d.refresh_token; s.expiresAt = Date.now() + d.expires_in * 1000; s.connected = true; wSp(s);
+    res.send('<html><body style="background:#0A0A0E;color:#F0F0F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><div style="font-size:48px;margin-bottom:16px">✓</div><h2 style="color:#3ECE7E">Spotify Connected!</h2><p style="color:#9090A8;margin-top:8px">Close this tab.</p></div></body></html>');
+  } catch (e) { res.send(`Error: ${e.message}`); }
+});
 
-app.listen(PORT, () => console.log(`\n  Taskflow running at http://localhost:${PORT}\n  Widget at http://localhost:${PORT}/widget\n`));
+app.get('/api/spotify/now-playing', async (req, res) => {
+  const s = rSp(); if (!s.connected) return res.json({ connected: false });
+  let tk = s.accessToken;
+  if (Date.now() >= s.expiresAt && s.refreshToken) {
+    try { const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: s.refreshToken, client_id: s.clientId }) }); if (!r.ok) { s.connected = false; wSp(s); return res.json({ connected: false }); } const d = await r.json(); s.accessToken = d.access_token; s.expiresAt = Date.now() + d.expires_in * 1000; wSp(s); tk = d.access_token; } catch { return res.json({ connected: false }); }
+  }
+  try {
+    const r = await fetch('https://api.spotify.com/v1/me/player/currently-playing', { headers: { Authorization: `Bearer ${tk}` } });
+    if (r.status === 204 || !r.ok) {
+      const rc = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=1', { headers: { Authorization: `Bearer ${tk}` } });
+      if (rc.ok) { const d = await rc.json(); if (d.items?.[0]) { const t = d.items[0].track; return res.json({ connected: true, playing: false, track: { name: t.name, artists: t.artists.map(a => a.name).join(', '), album: t.album.name, image: t.album.images[0]?.url || '', url: t.external_urls?.spotify || '' } }); } }
+      return res.json({ connected: true, playing: false, track: null });
+    }
+    const d = await r.json(); const t = d.item;
+    return res.json({ connected: true, playing: true, track: { name: t.name, artists: t.artists.map(a => a.name).join(', '), album: t.album.name, image: t.album.images[0]?.url || '', url: t.external_urls?.spotify || '' }, progress: d.progress_ms || 0, duration: t.duration_ms || 1 });
+  } catch { return res.json({ connected: false }); }
+});
+
+app.get('/api/spotify/status', (req, res) => { const s = rSp(); res.json({ connected: !!s.connected, hasClientId: !!s.clientId }); });
+app.delete('/api/spotify/disconnect', (req, res) => { wSp({ connected: false }); res.json({ success: true }); });
+
+app.listen(PORT, () => console.log(`\n  Taskflow at http://localhost:${PORT}\n`));
