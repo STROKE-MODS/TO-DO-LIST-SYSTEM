@@ -1514,6 +1514,35 @@
             }
         }
 
+        /* Music tabs & YouTube Music player */
+        .music-tabs { display:flex; gap:3px }
+        .mtab { padding:3px 9px; border-radius:6px; font-size:9px; font-weight:700; font-family:inherit; border:1px solid transparent; cursor:pointer; background:transparent; color:var(--fl); transition:all 0.2s; display:flex; align-items:center; gap:4px }
+        .mtab.active.sp { background:rgba(29,185,84,0.1); color:var(--sp); border-color:rgba(29,185,84,0.15) }
+        .mtab.active.yt { background:rgba(255,68,68,0.1); color:#FF5555; border-color:rgba(255,68,68,0.15) }
+        .mtab:hover:not(.active) { color:var(--f3); background:rgba(255,255,255,0.04) }
+        .yt-user-badge { display:flex; align-items:center; gap:7px; padding:6px 9px; background:var(--sf); border-radius:7px; margin-bottom:8px }
+        .yt-user-badge img { width:20px; height:20px; border-radius:50%; object-fit:cover }
+        .yt-user-badge span { font-size:9.5px; color:var(--f3) }
+        .yt-user-badge strong { color:var(--fg) }
+        .yt-search { display:flex; gap:5px; margin-bottom:8px }
+        .yt-search-inp { flex:1; padding:7px 10px; border-radius:7px; font-size:11px; font-family:inherit; background:var(--sf); border:1px solid var(--bd); color:var(--fg); outline:none; transition:all 0.2s }
+        .yt-search-inp:focus { border-color:rgba(255,68,68,0.4); box-shadow:0 0 0 2px rgba(255,68,68,0.08) }
+        .yt-search-inp::placeholder { color:var(--fl) }
+        .yt-search-btn { padding:7px 10px; border-radius:7px; font-size:10px; font-weight:700; font-family:inherit; background:rgba(255,68,68,0.12); color:#FF5555; border:1px solid rgba(255,68,68,0.2); cursor:pointer; transition:all 0.15s; white-space:nowrap }
+        .yt-search-btn:hover { background:rgba(255,68,68,0.2); transform:translateY(-1px) }
+        .yt-results { display:flex; flex-direction:column; gap:3px; max-height:180px; overflow-y:auto; margin-bottom:8px }
+        .yt-results::-webkit-scrollbar { width:3px }
+        .yt-results::-webkit-scrollbar-thumb { background:var(--bd); border-radius:2px }
+        .yt-item { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:7px; background:var(--sf); border:1px solid transparent; cursor:pointer; transition:all 0.15s }
+        .yt-item:hover { border-color:var(--bd); background:var(--ch) }
+        .yt-item.yt-playing { border-color:rgba(255,68,68,0.3); background:rgba(255,68,68,0.05) }
+        .yt-thumb { width:44px; height:30px; border-radius:4px; object-fit:cover; background:var(--sf); flex-shrink:0 }
+        .yt-info { flex:1; min-width:0 }
+        .yt-title { font-size:10px; font-weight:600; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .yt-ch { font-size:9px; color:var(--f3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px }
+        .yt-player { border-radius:8px; overflow:hidden; border:1px solid var(--bd); margin-top:4px }
+        .yt-player iframe { width:100%; height:130px; border:none; display:block }
+
         @media(prefers-reduced-motion:reduce) {
 
             *,
@@ -1597,12 +1626,10 @@
                 <div class="cb" id="gglBox">
                     <div class="ggl-setup"><i class="fab fa-google"
                             style="font-size:24px;color:var(--ggl);opacity:0.3"></i>
-                        <p>Sign in with Google to personalize</p><input class="sp-inp" id="gglInp"
-                            placeholder="Google Client ID"><button class="sp-btn" id="gglBtn" disabled
-                            style="background:var(--ggl)">Sign in with Google</button>
-                        <p style="font-size:9px;margin-top:6px;color:var(--fl)">Free at <a style="color:var(--ggl)"
-                                onclick="window.electronAPI&&electronAPI.openExternal('https://console.cloud.google.com/apis/credentials')">console.cloud.google.com</a>
-                        </p>
+                        <p>Sign in with Google to personalize</p>
+                        <button class="sp-btn" id="gglBtn" style="background:var(--ggl)">
+                            <i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1627,17 +1654,28 @@
 
             <div class="card">
                 <div class="ch">
-                    <div class="cl gr"><i class="fab fa-spotify"></i> Spotify</div>
+                    <div class="cl gr"><i class="fas fa-music"></i> Music</div>
+                    <div class="music-tabs">
+                        <button class="mtab active sp" data-tab="spotify" onclick="switchMusicTab('spotify')"><i class="fab fa-spotify"></i> Spotify</button>
+                        <button class="mtab yt" data-tab="youtube" onclick="switchMusicTab('youtube')"><i class="fab fa-youtube"></i> YouTube</button>
+                    </div>
                 </div>
-                <div class="cb" id="spotBox">
-                    <div class="sp-setup"><i class="fab fa-spotify"
-                            style="font-size:24px;color:var(--sp);opacity:0.3"></i>
-                        <p>Connect Spotify to see what's playing</p><input class="sp-inp" id="spotInp"
-                            placeholder="Spotify Client ID"><button class="sp-btn" id="spotBtn" disabled
-                            style="background:var(--sp)">Connect Spotify</button>
-                        <p style="font-size:9px;margin-top:6px;color:var(--fl)">Free at <a style="color:var(--sp)"
-                                onclick="window.electronAPI&&electronAPI.openExternal('https://developer.spotify.com/dashboard')">developer.spotify.com</a>
-                        </p>
+                <div class="cb">
+                    <div id="spotTab">
+                        <div id="spotBox">
+                            <div class="sp-setup"><i class="fab fa-spotify"
+                                    style="font-size:24px;color:var(--sp);opacity:0.3"></i>
+                                <p>Connect Spotify to see what's playing</p><input class="sp-inp" id="spotInp"
+                                    placeholder="Spotify Client ID"><button class="sp-btn" id="spotBtn" disabled
+                                    style="background:var(--sp)">Connect Spotify</button>
+                                <p style="font-size:9px;margin-top:6px;color:var(--fl)">Free at <a style="color:var(--sp)"
+                                        onclick="window.electronAPI&&electronAPI.openExternal('https://developer.spotify.com/dashboard')">developer.spotify.com</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="ytTab" class="hidden">
+                        <div id="ytBox"></div>
                     </div>
                 </div>
             </div>
@@ -1715,18 +1753,253 @@
 
         async function loadStats() { const d = await api('/api/stats'); if (!d) return; const p = d.percentiles; const pc = p.overall >= 60 ? 'var(--sc)' : p.overall >= 40 ? 'var(--ac)' : 'var(--dg)'; const pl = p.overall >= 70 ? 'Top Performer' : p.overall >= 50 ? 'Above Average' : p.overall >= 30 ? 'Average' : 'Below Average'; document.getElementById('statsBox').innerHTML = `<div class="sr"><span class="sr-l">Completion Rate</span><span class="sr-v">${d.rate}%<span class="sr-p ${p.rate >= 50 ? 'ab' : 'be'}">${p.rate >= 50 ? '+' : ' '}${p.rate - 50}%</span></span></div><div class="sr"><span class="sr-l">Tasks/Day</span><span class="sr-v">${d.dailyRate}<span class="sr-p ${p.daily >= 50 ? 'ab' : 'be'}">${p.daily >= 50 ? '+' : ' '}${p.daily - 50}%</span></span></div><div class="sr"><span class="sr-l">Streak vs Avg</span><span class="sr-v">${d.streaks.current}d<span class="sr-p ${p.streak >= 50 ? 'ab' : 'be'}">${p.streak >= 50 ? '+' : ' '}${p.streak - 50}%</span></span></div><div class="sr"><span class="sr-l">Total Tasks</span><span class="sr-v">${d.total}</span></div><div style="margin-top:10px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:10px;color:var(--fl);font-weight:600">OVERALL PERCENTILE</span><span style="font-size:12px;font-weight:800;color:${pc}">${p.overall}%</span></div><div class="pb"><div class="pf" style="width:0%;background:${pc}"></div></div><div style="text-align:center;margin-top:5px;font-size:11px;font-weight:700;color:${pc}">${pl}</div></div>`; requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.querySelector('.pf'); if (f) f.style.width = p.overall + '%' })) }
 
-        // Google
-        async function loadGgl() { const u = await api('/api/google/profile'); if (!u || !u.loggedIn) return; document.getElementById('gglBox').innerHTML = `<div class="ggl-profile"><img class="ggl-avatar" src="${u.picture || ''}" onerror="this.style.background='var(--sf)'"><div class="ggl-info"><div class="ggl-name">${esc(u.name)}</div><div class="ggl-email">${esc(u.email)}</div></div><span class="ggl-badge"><i class="fas fa-check" style="margin-right:3px;font-size:8px"></i>Signed in</span><button class="sp-dis" onclick="gglOut()" style="position:static;margin-left:8px"><i class="fas fa-right-from-bracket"></i></button></div>`; document.getElementById('gglNav').innerHTML = '<i class="fab fa-google"></i> ' + u.name.split(' ')[0]; document.getElementById('gglNav').style.background = 'rgba(66,133,244,0.15)' }
-        function gglOut() { api('/api/google/logout', { method: 'DELETE' }); document.getElementById('gglBox').innerHTML = '<div class="ggl-setup"><i class="fab fa-google" style="font-size:24px;color:var(--ggl);opacity:0.3"></i><p>Sign in with Google to personalize</p><input class="sp-inp" id="gglInp" placeholder="Google Client ID"><button class="sp-btn" id="gglBtn" disabled style="background:var(--ggl)">Sign in with Google</button><p style="font-size:9px;margin-top:6px;color:var(--fl)">Free at <a style="color:var(--ggl)" onclick="window.electronAPI&&electronAPI.openExternal(\'https://console.cloud.google.com/apis/credentials\')">console.cloud.google.com</a></p></div>'; setupGgl(); document.getElementById('gglNav').innerHTML = '<i class="fab fa-google"></i> Sign in'; document.getElementById('gglNav').style.background = 'rgba(66,133,244,0.1)'; toast('Signed out', 'info') }
-        function setupGgl() { const inp = document.getElementById('gglInp'), btn = document.getElementById('gglBtn'); if (!inp || !btn) return; btn.disabled = true; inp.addEventListener('input', () => { btn.disabled = !inp.value.trim() }); btn.addEventListener('click', async () => { if (!inp.value.trim()) return; btn.disabled = true; btn.textContent = 'Opening...'; const r = await api('/api/google/setup', { method: 'POST', body: JSON.stringify({ clientId: inp.value.trim() }) }); if (r && r.url) { if (window.electronAPI && window.electronAPI.openExternal) { window.electronAPI.openExternal(r.url); toast('Google login opened — come back after signing in', 'info') } else { window.open(r.url); toast('Login in new tab — come back after signing in', 'info') } } else { btn.disabled = false; btn.textContent = 'Sign in with Google'; toast('Failed', 'error') } }) }
+        // Google — poll for sign-in completion
+        let _gglPollTimer = null;
+        function startGglPoll() {
+          if (_gglPollTimer) return;
+          let attempts = 0;
+          _gglPollTimer = setInterval(async () => {
+            attempts++;
+            const u = await api('/api/google/profile');
+            if (u && u.loggedIn) {
+              clearInterval(_gglPollTimer); _gglPollTimer = null;
+              showGglProfile(u);
+              toast('Signed in as ' + u.name.split(' ')[0], 'success');
+            } else if (attempts > 60) { // 2 min timeout
+              clearInterval(_gglPollTimer); _gglPollTimer = null;
+              const btn = document.getElementById('gglBtn');
+              if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google'; }
+            }
+          }, 2000);
+        }
+        function showGglProfile(u) {
+          document.getElementById('gglBox').innerHTML = `<div class="ggl-profile"><img class="ggl-avatar" src="${u.picture || ''}" onerror="this.style.background='var(--sf)'"><div class="ggl-info"><div class="ggl-name">${esc(u.name)}</div><div class="ggl-email">${esc(u.email)}</div></div><span class="ggl-badge"><i class="fas fa-check" style="margin-right:3px;font-size:8px"></i>Signed in</span><button class="sp-dis" onclick="gglOut()" style="position:static;margin-left:8px"><i class="fas fa-right-from-bracket"></i></button></div>`;
+          document.getElementById('gglNav').innerHTML = '<i class="fab fa-google"></i> ' + u.name.split(' ')[0];
+          document.getElementById('gglNav').style.background = 'rgba(66,133,244,0.15)';
+          if (typeof musicTab !== 'undefined' && musicTab === 'youtube') loadYouTubeTab();
+        }
+        async function loadGgl() {
+          const u = await api('/api/google/profile');
+          if (!u || !u.loggedIn) return;
+          showGglProfile(u);
+        }
+        function gglOut() {
+          if (_gglPollTimer) { clearInterval(_gglPollTimer); _gglPollTimer = null; }
+          api('/api/google/logout', { method: 'DELETE' });
+          document.getElementById('gglBox').innerHTML = '<div class="ggl-setup"><i class="fab fa-google" style="font-size:24px;color:var(--ggl);opacity:0.3"></i><p>Sign in with Google to personalize</p><button class="sp-btn" id="gglBtn" style="background:var(--ggl)"><i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google</button></div>';
+          setupGgl();
+          document.getElementById('gglNav').innerHTML = '<i class="fab fa-google"></i> Sign in';
+          document.getElementById('gglNav').style.background = 'rgba(66,133,244,0.1)';
+          toast('Signed out', 'info');
+          if (typeof musicTab !== 'undefined' && musicTab === 'youtube') loadYouTubeTab();
+        }
+        function setupGgl() {
+          const btn = document.getElementById('gglBtn');
+          if (!btn) return;
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px"></i>Opening...';
+            const r = await api('/api/google/setup', { method: 'POST' });
+            if (r && r.url) {
+              if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
+              else window.open(r.url);
+              toast('Signed in? The dashboard will update automatically.', 'info');
+              startGglPoll();
+            } else {
+              btn.disabled = false;
+              btn.innerHTML = '<i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google';
+              toast('Failed to start Google sign-in', 'error');
+            }
+          });
+        }
 
-        // Spotify
-        async function loadSpotSt() { const s = await api('/api/spotify/status'); if (!s) return; const b = document.getElementById('spotNav'); if (s.connected) { b.innerHTML = '<i class="fab fa-spotify"></i> Connected'; b.style.background = 'rgba(29,185,84,0.18)' } else { b.innerHTML = '<i class="fab fa-spotify"></i> Connect'; b.style.background = 'rgba(29,185,84,0.1)' } }
-        async function loadSpotNow() { const d = await api('/api/spotify/now-playing'); if (!d || !d.connected) return; const box = document.getElementById('spotBox'); if (!d.track) { box.innerHTML = `<div style="text-align:center;padding:6px 0"><i class="fab fa-spotify" style="font-size:20px;color:var(--sp);opacity:0.2"></i><p style="font-size:11px;color:var(--fl);margin-top:6px">Nothing playing</p></div><button class="sp-dis" onclick="spotOut()"><i class="fas fa-xmark"></i></button>`; return } const t = d.track; const pct = d.playing && d.duration ? Math.round((d.progress / d.duration) * 100) : 0; box.innerHTML = `<button class="sp-dis" onclick="spotOut()"><i class="fas fa-xmark"></i></button><div class="sp-play"><img class="sp-art" src="${t.image || ''}" onerror="this.style.background='var(--sf)'"><div class="sp-info"><div class="sp-trk">${esc(t.name)}</div><div class="sp-art2">${esc(t.artists)}</div><div class="sp-alb">${esc(t.album)}</div><div class="sp-bar"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div><div class="sp-bt"><div class="sp-bf" style="width:${pct}%"></div></div></div></div></div>` }
-        function spotOut() { api('/api/spotify/disconnect', { method: 'DELETE' }); document.getElementById('spotBox').innerHTML = `<div class="sp-setup"><i class="fab fa-spotify" style="font-size:24px;color:var(--sp);opacity:0.3"></i><p>Connect Spotify to see what's playing</p><input class="sp-inp" id="spotInp" placeholder="Spotify Client ID"><button class="sp-btn" id="spotBtn" disabled style="background:var(--sp)">Connect Spotify</button><p style="font-size:9px;margin-top:6px;color:var(--fl)">Free at <a style="color:var(--sp)" onclick="window.electronAPI&&electronAPI.openExternal('https://developer.spotify.com/dashboard')">developer.spotify.com</a></p></div>`; setupSpot(); document.getElementById('spotNav').innerHTML = '<i class="fab fa-spotify"></i> Connect'; document.getElementById('spotNav').style.background = 'rgba(29,185,84,0.1)'; toast('Spotify disconnected', 'info') }
-        function setupSpot() { const inp = document.getElementById('spotInp'), btn = document.getElementById('spotBtn'); if (!inp || !btn) return; btn.disabled = true; inp.addEventListener('input', () => { btn.disabled = !inp.value.trim() }); btn.addEventListener('click', async () => { if (!inp.value.trim()) return; btn.disabled = true; btn.textContent = 'Connecting...'; const r = await api('/api/spotify/setup', { method: 'POST', body: JSON.stringify({ clientId: inp.value.trim() }) }); if (r && r.url) { if (window.electronAPI && window.electronAPI.openExternal) { window.electronAPI.openExternal(r.url); toast('Spotify login opened — come back after connecting', 'info') } else { window.open(r.url); toast('Login in new tab — come back after connecting', 'info') } } else { btn.disabled = false; btn.textContent = 'Connect Spotify'; toast('Failed', 'error') } }) }
+        // Spotify — poll for connection completion
+        let _spotPollTimer = null;
+        let spotHasEnvConfig = false; // cached from initSpot
+        function startSpotPoll() {
+          if (_spotPollTimer) return;
+          let attempts = 0;
+          _spotPollTimer = setInterval(async () => {
+            attempts++;
+            const s = await api('/api/spotify/status');
+            if (s && s.connected) {
+              clearInterval(_spotPollTimer); _spotPollTimer = null;
+              await loadSpotNow();
+              loadSpotSt();
+              toast('Spotify connected!', 'success');
+            } else if (attempts > 60) {
+              clearInterval(_spotPollTimer); _spotPollTimer = null;
+              renderSpotSetup(); // reset the UI properly for either mode
+            }
+          }, 2000);
+        }
+        async function loadSpotSt() {
+          const s = await api('/api/spotify/status');
+          if (!s) return;
+          const b = document.getElementById('spotNav');
+          if (s.connected) { b.innerHTML = '<i class="fab fa-spotify"></i> Connected'; b.style.background = 'rgba(29,185,84,0.18)'; }
+          else { b.innerHTML = '<i class="fab fa-spotify"></i> Connect'; b.style.background = 'rgba(29,185,84,0.1)'; }
+        }
+        async function loadSpotNow() {
+          const d = await api('/api/spotify/now-playing');
+          if (!d || !d.connected) return;
+          const box = document.getElementById('spotBox');
+          const xBtn = `<button class="sp-dis" onclick="spotOut()" style="position:static;flex-shrink:0"><i class="fas fa-xmark"></i></button>`;
+          if (!d.track) {
+            box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--fl)"><i class="fab fa-spotify" style="color:var(--sp);margin-right:4px"></i>Connected</span>${xBtn}</div><div style="text-align:center;padding:6px 0"><i class="fab fa-spotify" style="font-size:20px;color:var(--sp);opacity:0.2"></i><p style="font-size:11px;color:var(--fl);margin-top:6px">Nothing playing</p></div>`;
+            return;
+          }
+          const t = d.track;
+          const pct = d.playing && d.duration ? Math.round((d.progress / d.duration) * 100) : 0;
+          box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div>${xBtn}</div><div class="sp-play"><img class="sp-art" src="${t.image || ''}" onerror="this.style.background='var(--sf)'"><div class="sp-info"><div class="sp-trk">${esc(t.name)}</div><div class="sp-art2">${esc(t.artists)}</div><div class="sp-alb">${esc(t.album)}</div><div class="sp-bar"><div class="sp-bt"><div class="sp-bf" style="width:${pct}%"></div></div></div></div></div>`;
+        }
+        function spotOut() {
+          if (_spotPollTimer) { clearInterval(_spotPollTimer); _spotPollTimer = null; }
+          api('/api/spotify/disconnect', { method: 'DELETE' });
+          renderSpotSetup();
+          document.getElementById('spotNav').innerHTML = '<i class="fab fa-spotify"></i> Connect';
+          document.getElementById('spotNav').style.background = 'rgba(29,185,84,0.1)';
+          toast('Spotify disconnected', 'info');
+        }
+        // Renders the correct Spotify setup UI based on whether .env credentials exist
+        function renderSpotSetup() {
+          const box = document.getElementById('spotBox');
+          if (!box) return;
+          if (spotHasEnvConfig) {
+            box.innerHTML = `<div class="sp-setup" style="padding:14px 0">
+              <i class="fab fa-spotify" style="font-size:32px;color:var(--sp);margin-bottom:10px;display:block"></i>
+              <p style="margin-bottom:12px;font-size:11px">Connect your Spotify account</p>
+              <button class="sp-btn" id="spotBtn" style="background:var(--sp);display:inline-flex;align-items:center;gap:6px">
+                <i class="fab fa-spotify"></i>Connect with Spotify
+              </button>
+            </div>`;
+            setupSpotOAuth();
+          } else {
+            box.innerHTML = `<div class="sp-setup"><i class="fab fa-spotify" style="font-size:24px;color:var(--sp);opacity:0.3"></i><p>Connect Spotify to see what's playing</p><input class="sp-inp" id="spotInp" placeholder="Spotify Client ID"><button class="sp-btn" id="spotBtn" disabled style="background:var(--sp)">Connect Spotify</button><p style="font-size:9px;margin-top:6px;color:var(--fl)">Free at <a style="color:var(--sp)" onclick="window.electronAPI&&electronAPI.openExternal('https://developer.spotify.com/dashboard')">developer.spotify.com</a></p></div>`;
+            setupSpot();
+          }
+        }
+        // One-click OAuth flow (used when SPOTIFY_CLIENT_ID is in .env)
+        function setupSpotOAuth() {
+          const btn = document.getElementById('spotBtn');
+          if (!btn) return;
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+            const r = await api('/api/spotify/setup', { method: 'POST', body: JSON.stringify({}) });
+            if (r && r.url) {
+              if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
+              else window.open(r.url);
+              toast('Spotify login opened — come back after signing in', 'info');
+              startSpotPoll();
+            } else {
+              btn.disabled = false;
+              btn.innerHTML = '<i class="fab fa-spotify"></i> Connect with Spotify';
+              toast('Failed to connect Spotify', 'error');
+            }
+          });
+        }
+        // Manual Client ID form flow (fallback when no .env credentials)
+        function setupSpot() {
+          const inp = document.getElementById('spotInp'), btn = document.getElementById('spotBtn');
+          if (!inp || !btn) return;
+          btn.disabled = true;
+          inp.addEventListener('input', () => { btn.disabled = !inp.value.trim(); });
+          btn.addEventListener('click', async () => {
+            if (!inp.value.trim()) return;
+            btn.disabled = true; btn.textContent = 'Connecting...';
+            const r = await api('/api/spotify/setup', { method: 'POST', body: JSON.stringify({ clientId: inp.value.trim() }) });
+            if (r && r.url) {
+              if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
+              else window.open(r.url);
+              toast('Connected? The dashboard will update automatically.', 'info');
+              startSpotPoll();
+            } else {
+              btn.disabled = false; btn.textContent = 'Connect Spotify';
+              toast('Failed to connect Spotify', 'error');
+            }
+          });
+        }
+        async function initSpot() {
+          const [status, config] = await Promise.all([
+            api('/api/spotify/status'),
+            api('/api/spotify/config')
+          ]);
+          spotHasEnvConfig = !!(config && config.hasEnvConfig);
+          if (status && status.connected) {
+            await loadSpotNow();
+          } else {
+            renderSpotSetup();
+          }
+          loadSpotSt();
+        }
 
-        // Tasks
+        // Music tab switching & YouTube Music
+        let musicTab = 'spotify';
+        let ytPlayingId = null;
+
+        function switchMusicTab(tab) {
+          musicTab = tab;
+          document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+          document.getElementById('spotTab').classList.toggle('hidden', tab !== 'spotify');
+          document.getElementById('ytTab').classList.toggle('hidden', tab !== 'youtube');
+          if (tab === 'youtube') loadYouTubeTab();
+        }
+
+        async function loadYouTubeTab() {
+          const ytBox = document.getElementById('ytBox');
+          if (!ytBox) return;
+          const u = await api('/api/google/profile');
+          if (!u || !u.loggedIn) {
+            ytBox.innerHTML = `<div style="text-align:center;padding:16px 0"><i class="fab fa-youtube" style="font-size:28px;color:#FF5555;opacity:0.45;margin-bottom:10px;display:block"></i><p style="font-size:11px;color:var(--f3);margin-bottom:12px;line-height:1.5">Sign in with Google to search &amp; play<br>YouTube Music</p><button onclick="switchMusicTab('spotify');setTimeout(()=>document.getElementById('gglBtn')?.click(),100)" style="padding:7px 16px;border-radius:7px;font-size:11px;font-weight:700;font-family:inherit;background:rgba(66,133,244,0.12);color:var(--ggl);border:1px solid rgba(66,133,244,0.2);cursor:pointer;display:inline-flex;align-items:center;gap:6px"><i class="fab fa-google"></i>Sign in with Google</button></div>`;
+            return;
+          }
+          ytBox.innerHTML = `<div class="yt-user-badge"><img src="${u.picture || ''}" onerror="this.style.display='none'"><span>Signed in as <strong>${esc(u.name.split(' ')[0])}</strong></span></div><div class="yt-search"><input id="ytInp" class="yt-search-inp" type="text" placeholder="Search YouTube Music..." value="lofi music focus"><button class="yt-search-btn" onclick="ytDoSearch()"><i class="fas fa-search" style="margin-right:3px"></i>Search</button></div><div id="ytResults" class="yt-results"></div><div id="ytPlayer" class="hidden yt-player"></div>`;
+          document.getElementById('ytInp')?.addEventListener('keydown', e => { if (e.key === 'Enter') ytDoSearch(); });
+          ytDoSearch();
+        }
+
+        async function ytDoSearch() {
+          const inp = document.getElementById('ytInp');
+          const q = inp?.value.trim() || 'lofi music focus';
+          const res = document.getElementById('ytResults');
+          if (!res) return;
+          res.innerHTML = '<div style="text-align:center;padding:10px;color:var(--fl);font-size:10px"><i class="fas fa-spinner fa-spin" style="margin-right:4px"></i>Searching...</div>';
+          const data = await api(`/api/google/youtube/search?q=${encodeURIComponent(q)}`);
+          if (!data || data.error) {
+            if (data && data.needsReauth) {
+              res.innerHTML = `<div style="text-align:center;padding:14px 0"><i class="fab fa-youtube" style="font-size:20px;color:#FF5555;opacity:0.5;margin-bottom:8px;display:block"></i><p style="font-size:10px;color:var(--f3);margin-bottom:10px;line-height:1.5">YouTube access required.<br>Sign out and sign in again to grant access.</p><button onclick="gglOut()" style="padding:6px 14px;border-radius:7px;font-size:10px;font-weight:700;font-family:inherit;background:rgba(66,133,244,0.12);color:var(--ggl);border:1px solid rgba(66,133,244,0.2);cursor:pointer"><i class="fab fa-google" style="margin-right:4px"></i>Reconnect Google</button></div>`;
+            } else {
+              res.innerHTML = `<div style="text-align:center;padding:10px;color:var(--dg);font-size:10px"><i class="fas fa-circle-xmark" style="margin-right:4px"></i>${esc(data && data.error ? data.error : 'Search failed')}</div>`;
+            }
+            return;
+          }
+          if (!data.items || !data.items.length) {
+            res.innerHTML = '<div style="text-align:center;padding:10px;color:var(--fl);font-size:10px">No results found</div>';
+            return;
+          }
+          res.innerHTML = data.items.map(v => {
+            const safeId = v.id.replace(/[^a-zA-Z0-9_-]/g, '');
+            const playing = ytPlayingId === safeId;
+            return `<div class="yt-item${playing ? ' yt-playing' : ''}" onclick="ytPlay('${safeId}')" data-vid="${safeId}"><img class="yt-thumb" src="${v.thumbnail}" onerror="this.style.background='var(--sf)'"><div class="yt-info"><div class="yt-title">${esc(v.title)}</div><div class="yt-ch">${esc(v.channel)}</div></div><i class="${playing ? 'fas fa-volume-high' : 'fas fa-play'}" style="color:${playing ? '#FF5555' : 'var(--fl)'};font-size:${playing ? '10px' : '9px'};flex-shrink:0"></i></div>`;
+          }).join('');
+        }
+
+        function ytPlay(id) {
+          ytPlayingId = id;
+          const player = document.getElementById('ytPlayer');
+          if (player) {
+            player.classList.remove('hidden');
+            player.innerHTML = `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&modestbranding=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+          }
+          document.querySelectorAll('.yt-item').forEach(item => {
+            const playing = item.dataset.vid === id;
+            item.classList.toggle('yt-playing', playing);
+            const icon = item.querySelector('i.fa-play, i.fa-volume-high');
+            if (icon) { icon.className = playing ? 'fas fa-volume-high' : 'fas fa-play'; icon.style.color = playing ? '#FF5555' : 'var(--fl)'; icon.style.fontSize = playing ? '10px' : '9px'; }
+          });
+        }
+
         async function loadTasks() { const d = await api('/api/tasks'); if (d) { tasks = d; renderTasks() } }
         function renderTasks() { const c = document.getElementById('tList'); let f = [...tasks]; if (filter === 'active') f = f.filter(t => !t.completed); else if (filter === 'completed') f = f.filter(t => t.completed); else if (['high', 'medium', 'low'].includes(filter)) f = f.filter(t => t.priority === filter); const po = { high: 0, medium: 1, low: 2 }; f.sort((a, b) => { if (a.completed !== b.completed) return a.completed ? 1 : -1; if (po[a.priority] !== po[b.priority]) return po[a.priority] - po[b.priority]; return new Date(b.created) - new Date(a.created) }); if (!f.length) { c.innerHTML = `<div class="te"><i class="fas fa-clipboard-check"></i><p>${tasks.length ? 'No matches' : 'No tasks yet'}</p></div>` } else { c.innerHTML = f.map((t, i) => `<div class="ti3 ${t.completed ? 'done' : ''} t-in" style="animation-delay:${i * 20}ms" data-id="${t.id}"><div class="pd ${t.priority}"></div><div class="tk ${t.completed ? 'on' : ''}" data-id="${t.id}" role="checkbox" tabindex="0">${t.completed ? '<i class="fas fa-check" style="font-size:8px;color:var(--bg)"></i>' : ''}</div><div style="flex:1;min-width:0"><div class="tt">${esc(t.title)}</div>${t.desc ? `<div class="td2">${esc(t.desc)}</div>` : ''}</div><div class="ta"><button class="tb3 ai" data-id="${t.id}" title="AI Review"><i class="fas fa-wand-magic-sparkles"></i></button><button class="tb3 ed" data-id="${t.id}" title="Edit"><i class="fas fa-pen"></i></button><button class="tb3 dl" data-id="${t.id}" title="Delete"><i class="fas fa-trash-can"></i></button></div></div>${openAI === t.id ? '<div class="ap" id="aiPanel"></div>' : ''}`).join(''); if (openAI) loadAI(openAI) } const ac = tasks.filter(t => !t.completed).length, dc = tasks.filter(t => t.completed).length; document.getElementById('aCnt').textContent = ac; document.getElementById('dCnt').textContent = dc; document.getElementById('badge').textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`; document.getElementById('taskStats').textContent = `${ac} remaining` }
 
@@ -1755,12 +2028,20 @@
         document.getElementById('btnMin').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.minimizeApp() });
         document.getElementById('btnMax').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.maximizeApp() });
         document.getElementById('widgetBtn').addEventListener('click', () => { if (window.electronAPI && window.electronAPI.openWidget) { window.electronAPI.openWidget(); toast('Widget launched', 'info') } });
-        document.getElementById('gglNav').addEventListener('click', () => { const s = document.getElementById('gglSetup'); if (s) { const i = document.getElementById('gglInp'); if (i) i.focus() } else loadGgl() });
-        document.getElementById('spotNav').addEventListener('click', () => { const s = document.getElementById('spotBox').querySelector('.sp-setup'); if (s) { const i = document.getElementById('spotInp'); if (i) i.focus() } else loadSpotNow() });
+        document.getElementById('gglNav').addEventListener('click', () => {
+          const btn = document.getElementById('gglBtn');
+          if (btn) btn.click();
+          else document.getElementById('gglBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+        document.getElementById('spotNav').addEventListener('click', () => {
+          const setup = document.getElementById('spotBox').querySelector('.sp-setup');
+          if (setup) { const i = document.getElementById('spotInp'); if (i) i.focus(); }
+          else document.getElementById('spotBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeEdit(); if (openAI !== null) { openAI = null; renderTasks() } } });
 
-        function loadAll() { loadSys(); loadQuote(); loadTasks(); loadStreaks(); loadStats(); loadGgl(); loadSpotSt(); loadSpotNow() }
-        loadAll(); setInterval(loadSys, 30000); setInterval(loadSpotNow, 5000); setupGgl(); setupSpot();
+        function loadAll() { loadSys(); loadQuote(); loadTasks(); loadStreaks(); loadStats(); loadGgl(); initSpot(); }
+        loadAll(); setInterval(loadSys, 30000); setInterval(loadSpotNow, 5000); setupGgl();
     </script>
 </body>
 

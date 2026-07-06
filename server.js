@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -6,13 +7,17 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3456;
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || '';
+const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET || '';
 const D = path.join(__dirname, 'data');
 const TASKS = path.join(D, 'tasks.json');
 const STREAKS = path.join(D, 'streaks.json');
 const USER = path.join(D, 'user.json');
 const SPOT = path.join(D, 'spotify.json');
 
-app.use(express.json());
+app.use(express.json());  
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/widget', (req, res) => res.sendFile(path.join(__dirname, 'public', 'widget.html')));
 if (!fs.existsSync(D)) fs.mkdirSync(D, { recursive: true });
@@ -118,9 +123,10 @@ app.get('/api/stats', (req, res) => res.json(calcStats()));
 
 // Google
 app.post('/api/google/setup', (req, res) => {
-  const { clientId } = req.body; if (!clientId) return res.status(400).json({ error: 'Client ID required' });
+  const clientId = req.body.clientId || GOOGLE_CLIENT_ID;
+  if (!clientId) return res.status(400).json({ error: 'Google Client ID not configured' });
   const v = genV(), c = genC(v); const u = rU(); u.clientId = clientId; u.codeVerifier = v; wU(u);
-  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://localhost:${PORT}/google/callback`, scope: 'openid email profile', code_challenge_method: 'S256', code_challenge: c, access_type: 'offline', prompt: 'select_account' });
+  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://localhost:${PORT}/google/callback`, scope: 'openid email profile https://www.googleapis.com/auth/youtube.readonly', code_challenge_method: 'S256', code_challenge: c, access_type: 'offline', prompt: 'select_account' });
   res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${p.toString()}` });
 });
 
@@ -128,7 +134,7 @@ app.get('/google/callback', async (req, res) => {
   const code = req.query.code; if (!code) return res.send('Error. Close this tab.');
   const u = rU();
   try {
-    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `http://localhost:${PORT}/google/callback`, client_id: u.clientId, code_verifier: u.codeVerifier }) });
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `http://localhost:${PORT}/google/callback`, client_id: u.clientId || GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET, code_verifier: u.codeVerifier }) });
     if (!r.ok) return res.send('Auth failed. Close this tab.');
     const d = await r.json();
     const p = await (await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: `Bearer ${d.access_token}` } })).json();
@@ -140,31 +146,99 @@ app.get('/google/callback', async (req, res) => {
 app.get('/api/google/profile', async (req, res) => {
   const u = rU(); if (!u.loggedIn) return res.json({ loggedIn: false });
   if (Date.now() >= u.expiresAt && u.refreshToken) {
-    try { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken, client_id: u.clientId }) }); if (r.ok) { const d = await r.json(); u.accessToken = d.access_token; u.expiresAt = Date.now() + d.expires_in * 1000; wU(u); } else { u.loggedIn = false; wU(u); return res.json({ loggedIn: false }); } } catch { u.loggedIn = false; wU(u); return res.json({ loggedIn: false }); }
+    try { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken, client_id: u.clientId || GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET }) }); if (r.ok) { const d = await r.json(); u.accessToken = d.access_token; u.expiresAt = Date.now() + d.expires_in * 1000; wU(u); } else { u.loggedIn = false; wU(u); return res.json({ loggedIn: false }); } } catch { u.loggedIn = false; wU(u); return res.json({ loggedIn: false }); }
   }
   res.json({ loggedIn: true, name: u.name, email: u.email, picture: u.picture });
 });
 
 app.delete('/api/google/logout', (req, res) => { wU({ loggedIn: false }); res.json({ success: true }); });
 
+app.get('/api/google/youtube/search', async (req, res) => {
+  const u = rU();
+  if (!u.loggedIn) return res.json({ error: 'not_logged_in' });
+  let tk = u.accessToken;
+  if (Date.now() >= u.expiresAt && u.refreshToken) {
+    try {
+      const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken, client_id: u.clientId || GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET }) });
+      if (r.ok) { const d = await r.json(); u.accessToken = d.access_token; u.expiresAt = Date.now() + d.expires_in * 1000; wU(u); tk = d.access_token; }
+      else { u.loggedIn = false; wU(u); return res.json({ error: 'token_expired', needsReauth: true }); }
+    } catch { return res.json({ error: 'refresh_failed' }); }
+  }
+  const q = req.query.q || 'lofi music focus';
+  try {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&q=${encodeURIComponent(q)}&maxResults=8`, { headers: { Authorization: `Bearer ${tk}` } });
+    if (!r.ok) { const err = await r.json(); return res.json({ error: err.error?.message || 'YouTube API error', needsReauth: true }); }
+    const data = await r.json();
+    res.json({ items: (data.items || []).filter(i => i.id?.videoId).map(i => ({ id: i.id.videoId, title: i.snippet.title, channel: i.snippet.channelTitle, thumbnail: i.snippet.thumbnails?.default?.url || '' })) });
+  } catch (e) { res.json({ error: e.message }); }
+});
+
 // Spotify
 app.post('/api/spotify/setup', (req, res) => {
-  const { clientId } = req.body; if (!clientId) return res.status(400).json({ error: 'Client ID required' });
+  const clientId = req.body.clientId || SPOTIFY_CLIENT_ID;
+  if (!clientId) return res.status(400).json({ error: 'Spotify Client ID required. Add SPOTIFY_CLIENT_ID to .env or enter it manually.' });
   const v = genV(), c = genC(v); const s = rSp(); s.clientId = clientId; s.codeVerifier = v; s.connected = false; wSp(s);
-  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://localhost:${PORT}/spotify/callback`, scope: 'user-read-currently-playing user-read-playback-state', code_challenge_method: 'S256', code_challenge: c });
+  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://127.0.0.1:${PORT}/spotify/callback`, scope: 'user-read-currently-playing user-read-playback-state user-read-recently-played', code_challenge_method: 'S256', code_challenge: c });
   res.json({ url: `https://accounts.spotify.com/authorize?${p.toString()}` });
 });
 
-app.get('/spotify/callback', async (req, res) => {
-  const code = req.query.code; if (!code) return res.send('Error. Close this tab.');
-  const s = rSp();
-  try {
-    const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `http://localhost:${PORT}/spotify/callback`, client_id: s.clientId, code_verifier: s.codeVerifier }) });
-    if (!r.ok) return res.send('Auth failed. Close this tab.');
-    const d = await r.json(); s.accessToken = d.access_token; s.refreshToken = d.refresh_token; s.expiresAt = Date.now() + d.expires_in * 1000; s.connected = true; wSp(s);
-    res.send('<html><body style="background:#0A0A0E;color:#F0F0F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><div style="font-size:48px;margin-bottom:16px">✓</div><h2 style="color:#3ECE7E">Spotify Connected!</h2><p style="color:#9090A8;margin-top:8px">Close this tab.</p></div></body></html>');
-  } catch (e) { res.send(`Error: ${e.message}`); }
+app.get('/api/spotify/config', (req, res) => {
+  res.json({ hasEnvConfig: !!SPOTIFY_CLIENT_ID });
 });
+
+
+app.get('/spotify/callback', async (req, res) => {
+  const { code, error, error_description } = req.query;
+  const redirectUri = `http://127.0.0.1:${PORT}/spotify/callback`;
+  const errPage = (title, detail, hint = '') =>
+    res.send(`<html><body style="background:#0A0A0E;color:#F0F0F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;margin:0"><div style="max-width:480px;padding:24px"><div style="font-size:52px;margin-bottom:16px">✗</div><h2 style="color:#FF5555;margin-bottom:12px">${title}</h2><p style="color:#9090A8;margin-bottom:${hint ? 14 : 0}px;word-break:break-word;line-height:1.5">${detail}</p>${hint ? `<div style="background:#141418;border:1px solid #222;border-radius:8px;padding:12px 14px;text-align:left;font-size:11px;color:#666;line-height:1.6">${hint}</div>` : ''}<p style="margin-top:24px;font-size:11px;color:#444">Close this tab and try again from the app.</p></div></body></html>`);
+
+  // Spotify sent back an error (e.g. redirect URI not registered, user denied)
+  if (error) {
+    console.error(`[Spotify OAuth] Error: ${error}${error_description ? ' — ' + error_description : ''}`);
+    const hint = error !== 'access_denied'
+      ? `<b>Most common fix:</b><br>Go to <u>developer.spotify.com/dashboard</u> → your app → Edit Settings → Redirect URIs and add:<br><br><code>${redirectUri}</code><br><br>Then Save and try again.`
+      : '';
+    return errPage('Spotify Auth Error', `<b>${error}</b>${error_description ? '<br><small style="color:#666">' + error_description + '</small>' : ''}`, hint);
+  }
+
+  if (!code) {
+    console.error('[Spotify Callback] No code received');
+    return errPage('No Code Received', 'Spotify did not send an authorization code.');
+  }
+
+  const s = rSp();
+  if (!s.clientId || !s.codeVerifier) {
+    console.error('[Spotify Callback] Session data missing — clientId:', !!s.clientId, 'codeVerifier:', !!s.codeVerifier);
+    return errPage('Session Expired', 'The connection session expired. Click "Connect with Spotify" again in the app.');
+  }
+
+  try {
+    console.log(`[Spotify] Exchanging code for token with clientId: ${s.clientId.slice(0, 8)}...`);
+    const r = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: s.clientId, code_verifier: s.codeVerifier })
+    });
+    if (!r.ok) {
+      const ed = await r.json().catch(() => ({}));
+      console.error('[Spotify Token Exchange Failed]', r.status, JSON.stringify(ed));
+      return errPage(
+        `Token Exchange Failed (${r.status})`,
+        `${ed.error_description || ed.error || 'Unknown error'}`,
+        `<b>Redirect URI used:</b><br><code>${redirectUri}</code><br><br>Make sure this exact URI is added to your Spotify app's Redirect URIs list at <u>developer.spotify.com/dashboard</u>.`
+      );
+    }
+    const d = await r.json();
+    s.accessToken = d.access_token; s.refreshToken = d.refresh_token; s.expiresAt = Date.now() + d.expires_in * 1000; s.connected = true; wSp(s);
+    console.log('[Spotify] Connected successfully!');
+    res.send('<html><body style="background:#0A0A0E;color:#F0F0F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;margin:0"><div><div style="font-size:52px;margin-bottom:16px">✓</div><h2 style="color:#3ECE7E">Spotify Connected!</h2><p style="color:#9090A8;margin-top:10px">Return to the app — it will update automatically.</p><p style="margin-top:20px;font-size:11px;color:#444">You can close this tab.</p></div></body></html>');
+  } catch (e) {
+    console.error('[Spotify Callback Error]', e.message);
+    res.send(`<html><body style="background:#0A0A0E;color:#F0F0F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;margin:0"><div><h2 style="color:#FF5555">Connection Error</h2><p style="color:#9090A8;margin-top:8px">${e.message}</p></div></body></html>`);
+  }
+});
+
 
 app.get('/api/spotify/now-playing', async (req, res) => {
   const s = rSp(); if (!s.connected) return res.json({ connected: false });
@@ -184,7 +258,7 @@ app.get('/api/spotify/now-playing', async (req, res) => {
   } catch { return res.json({ connected: false }); }
 });
 
-app.get('/api/spotify/status', (req, res) => { const s = rSp(); res.json({ connected: !!s.connected, hasClientId: !!s.clientId }); });
+app.get('/api/spotify/status', (req, res) => { const s = rSp(); res.json({ connected: !!s.connected, hasClientId: !!s.clientId, hasEnvConfig: !!SPOTIFY_CLIENT_ID }); });
 app.delete('/api/spotify/disconnect', (req, res) => { wSp({ connected: false }); res.json({ success: true }); });
 
 app.listen(PORT, () => console.log(`\n  Taskflow at http://localhost:${PORT}\n`));

@@ -25,6 +25,7 @@
             --dg: #E85454;
             --dd: rgba(232, 84, 84, 0.1);
             --sc: #3ECE7E;
+            --ggl: #4285F4;
             --hi: #E85454;
             --md: #E8A838;
             --lo: #3ECE7E
@@ -490,6 +491,18 @@
             color: var(--ac)
         }
 
+        .ggl-setup { text-align:center; padding:10px 0 }
+        .ggl-setup p { font-size:11px; color:var(--f3); margin:8px 0 }
+        .ggl-setup .sp-btn { padding:8px 16px; border-radius:7px; font-size:11px; font-weight:600; font-family:inherit; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:all .15s }
+        .ggl-profile { display:flex; align-items:center; gap:10px; padding:6px 0 }
+        .ggl-avatar { width:32px; height:32px; border-radius:50%; background:var(--sf); object-fit:cover }
+        .ggl-info { flex:1; min-width:0 }
+        .ggl-name { font-size:12px; font-weight:600; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .ggl-email { font-size:10px; color:var(--fl); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .ggl-badge { font-size:10px; font-weight:600; color:var(--ggl); background:rgba(66,133,244,0.1); padding:3px 8px; border-radius:10px; display:flex; align-items:center; gap:4px }
+        .sp-dis { width:28px; height:28px; border-radius:6px; border:none; background:var(--dd); color:var(--dg); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:10px; transition:all .15s }
+        .sp-dis:hover { background:rgba(232,84,84,0.2) }
+
         .tf {
             display: flex;
             align-items: center;
@@ -793,6 +806,18 @@
                 </div>
             </div>
             <div class="ws">
+                <div class="sl chip"><i class="fab fa-google"></i> Account</div>
+                <div id="gglBox">
+                    <div class="ggl-setup">
+                        <i class="fab fa-google" style="font-size:24px;color:var(--ggl);opacity:0.3"></i>
+                        <p>Sign in with Google to sync</p>
+                        <button class="sp-btn" id="gglBtn" style="background:var(--ggl);width:100%">
+                            <i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="ws">
                 <div class="sl chip"><i class="fas fa-list-check"></i> Tasks</div>
                 <div class="tr">
                     <div class="tiw"><i class="fas fa-plus"></i><input type="text" class="ti" id="tInput"
@@ -818,6 +843,72 @@
         async function api(u, o = {}) { try { const r = await fetch(u, { headers: { 'Content-Type': 'application/json' }, ...o }); if (!r.ok) throw new Error(r.status); return await r.json() } catch (e) { return null } }
         function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML }
         function toast(m, t = 'success') { const c = document.getElementById('toasts'), ic = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' }, cl = { success: 'var(--sc)', error: 'var(--dg)', info: 'var(--ac)' }, el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<i class="fas ${ic[t]}" style="color:${cl[t]}"></i> ${m}`; c.appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200) }, 2200) }
+        let _gglPollTimer = null;
+        function startGglPoll() {
+          if (_gglPollTimer) return;
+          let attempts = 0;
+          _gglPollTimer = setInterval(async () => {
+            attempts++;
+            const u = await api('/api/google/profile');
+            if (u && u.loggedIn) {
+              clearInterval(_gglPollTimer); _gglPollTimer = null;
+              showGglProfile(u);
+              toast('Signed in as ' + u.name.split(' ')[0], 'success');
+            } else if (attempts > 60) {
+              clearInterval(_gglPollTimer); _gglPollTimer = null;
+              const btn = document.getElementById('gglBtn');
+              if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google'; }
+            }
+          }, 2000);
+        }
+        function showGglProfile(u) {
+          document.getElementById('gglBox').innerHTML = `
+            <div class="ggl-profile">
+              <img class="ggl-avatar" src="${u.picture || ''}" onerror="this.style.background='var(--sf)'">
+              <div class="ggl-info">
+                <div class="ggl-name">${esc(u.name)}</div>
+                <div class="ggl-email">${esc(u.email)}</div>
+              </div>
+              <span class="ggl-badge"><i class="fas fa-check" style="font-size:8px"></i>Signed in</span>
+              <button class="sp-dis" onclick="gglOut()"><i class="fas fa-right-from-bracket"></i></button>
+            </div>`;
+        }
+        async function loadGgl() {
+            const u = await api('/api/google/profile');
+            if (!u || !u.loggedIn) return;
+            showGglProfile(u);
+        }
+        function gglOut() {
+            if (_gglPollTimer) { clearInterval(_gglPollTimer); _gglPollTimer = null; }
+            api('/api/google/logout', { method: 'DELETE' });
+            document.getElementById('gglBox').innerHTML = `
+                <div class="ggl-setup">
+                    <i class="fab fa-google" style="font-size:24px;color:var(--ggl);opacity:0.3"></i>
+                    <p>Sign in with Google to sync</p>
+                    <button class="sp-btn" id="gglBtn" style="background:var(--ggl);width:100%">
+                        <i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google
+                    </button>
+                </div>`;
+            setupGgl();
+            toast('Signed out', 'info');
+        }
+        function setupGgl() {
+            const btn = document.getElementById('gglBtn');
+            if (!btn) return;
+            btn.addEventListener('click', async () => {
+                btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px"></i>Opening...';
+                const r = await api('/api/google/setup', { method: 'POST' });
+                if (r && r.url) {
+                    if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
+                    else window.open(r.url);
+                    toast('Signed in? Widget will update automatically.', 'info');
+                    startGglPoll();
+                } else {
+                    btn.disabled = false; btn.innerHTML = '<i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google';
+                    toast('Failed', 'error');
+                }
+            });
+        }
         async function loadStreaks() { const d = await api('/api/streaks'); if (!d) return; const days = []; const now = new Date(); for (let i = 13; i >= 0; i--) { const dt = new Date(now); dt.setDate(dt.getDate() - i); days.push(dt.toISOString().split('T')[0]) } document.getElementById('streakBox').innerHTML = `<div class="sr"><div class="sc"><div class="sv fire">${d.current}</div><div class="sl2">Streak</div></div><div class="sc"><div class="sv trophy">${d.best}</div><div class="sl2">Best</div></div><div class="sc"><div class="sv week">${d.thisWeek}</div><div class="sl2">Week</div></div></div><div class="sdots">${days.map(day => `<div class="sd ${d.dates && d.dates.includes(day) ? 'on' : ''}"></div>`).join('')}</div>` }
         async function loadTasks() { const d = await api('/api/tasks'); if (d) { tasks = d; renderTasks() } }
         function renderTasks() { const c = document.getElementById('tList'); let f = [...tasks]; if (filter === 'active') f = f.filter(t => !t.completed); else if (filter === 'completed') f = f.filter(t => t.completed); const po = { high: 0, medium: 1, low: 2 }; f.sort((a, b) => { if (a.completed !== b.completed) return a.completed ? 1 : -1; if (po[a.priority] !== po[b.priority]) return po[a.priority] - po[b.priority]; return new Date(b.created) - new Date(a.created) }); if (!f.length) { c.innerHTML = `<div class="te"><i class="fas fa-clipboard-check"></i><p>${tasks.length ? 'No matches' : 'No tasks yet'}</p></div>` } else { c.innerHTML = f.map((t, i) => `<div class="ti3 ${t.completed ? 'done' : ''} t-in" style="animation-delay:${i * 20}ms" data-id="${t.id}"><div class="pd ${t.priority}"></div><div class="tk ${t.completed ? 'on' : ''}" data-id="${t.id}" role="checkbox" tabindex="0">${t.completed ? '<i class="fas fa-check" style="font-size:8px;color:var(--bg)"></i>' : ''}</div><div style="flex:1;min-width:0"><div class="tt">${esc(t.title)}</div></div><div class="ta"><button class="tb3 eb" data-id="${t.id}"><i class="fas fa-pen"></i></button><button class="tb3 dl" data-id="${t.id}"><i class="fas fa-trash-can"></i></button></div></div>`).join('') } document.getElementById('aCnt').textContent = tasks.filter(t => !t.completed).length; document.getElementById('dCnt').textContent = tasks.filter(t => t.completed).length }
@@ -840,7 +931,9 @@
         document.getElementById('btnClose').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.closeApp() });
         document.getElementById('btnMin').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.minimizeApp() });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit() });
-        loadTasks(); loadStreaks();
+        loadTasks(); loadStreaks(); loadGgl(); setupGgl();
+        // Auto-sync Google account state every 15s (catches sign-ins from the main dashboard)
+        setInterval(() => loadGgl(), 15000);
     </script>
 </body>
 
