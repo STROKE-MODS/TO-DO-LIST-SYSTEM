@@ -178,7 +178,7 @@ app.post('/api/spotify/setup', (req, res) => {
   const clientId = req.body.clientId || SPOTIFY_CLIENT_ID;
   if (!clientId) return res.status(400).json({ error: 'Spotify Client ID required. Add SPOTIFY_CLIENT_ID to .env or enter it manually.' });
   const v = genV(), c = genC(v); const s = rSp(); s.clientId = clientId; s.codeVerifier = v; s.connected = false; wSp(s);
-  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://127.0.0.1:${PORT}/spotify/callback`, scope: 'user-read-currently-playing user-read-playback-state user-read-recently-played', code_challenge_method: 'S256', code_challenge: c });
+  const p = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: `http://127.0.0.1:${PORT}/spotify/callback`, scope: 'streaming user-read-email user-read-private user-modify-playback-state user-read-currently-playing user-read-playback-state user-read-recently-played', code_challenge_method: 'S256', code_challenge: c });
   res.json({ url: `https://accounts.spotify.com/authorize?${p.toString()}` });
 });
 
@@ -250,12 +250,60 @@ app.get('/api/spotify/now-playing', async (req, res) => {
     const r = await fetch('https://api.spotify.com/v1/me/player/currently-playing', { headers: { Authorization: `Bearer ${tk}` } });
     if (r.status === 204 || !r.ok) {
       const rc = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=1', { headers: { Authorization: `Bearer ${tk}` } });
-      if (rc.ok) { const d = await rc.json(); if (d.items?.[0]) { const t = d.items[0].track; return res.json({ connected: true, playing: false, track: { name: t.name, artists: t.artists.map(a => a.name).join(', '), album: t.album.name, image: t.album.images[0]?.url || '', url: t.external_urls?.spotify || '' } }); } }
+      if (rc.ok) { const d = await rc.json(); if (d.items?.[0]) { const t = d.items[0].track; return res.json({ connected: true, playing: false, track: { name: t.name, artists: t.artists.map(a => a.name).join(', '), album: t.album.name, image: t.album.images[0]?.url || '', url: t.external_urls?.spotify || '', uri: t.uri } }); } }
       return res.json({ connected: true, playing: false, track: null });
     }
     const d = await r.json(); const t = d.item;
-    return res.json({ connected: true, playing: true, track: { name: t.name, artists: t.artists.map(a => a.name).join(', '), album: t.album.name, image: t.album.images[0]?.url || '', url: t.external_urls?.spotify || '' }, progress: d.progress_ms || 0, duration: t.duration_ms || 1 });
+    return res.json({ connected: true, playing: d.is_playing, track: { name: t.name, artists: t.artists.map(a => a.name).join(', '), album: t.album.name, image: t.album.images[0]?.url || '', url: t.external_urls?.spotify || '', uri: t.uri }, progress: d.progress_ms || 0, duration: t.duration_ms || 1, device_id: d.device?.id });
   } catch { return res.json({ connected: false }); }
+});
+
+app.get('/api/spotify/token', async (req, res) => {
+  const s = rSp();
+  if (!s.connected) return res.status(401).json({ error: 'not_connected' });
+  let tk = s.accessToken;
+  if (Date.now() >= s.expiresAt && s.refreshToken) {
+    try {
+      const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: s.refreshToken, client_id: s.clientId }) });
+      if (r.ok) {
+        const d = await r.json();
+        s.accessToken = d.access_token;
+        s.expiresAt = Date.now() + d.expires_in * 1000;
+        wSp(s);
+        tk = d.access_token;
+      } else {
+        return res.status(401).json({ error: 'refresh_failed' });
+      }
+    } catch {
+      return res.status(500).json({ error: 'refresh_error' });
+    }
+  }
+  res.json({ token: tk });
+});
+
+app.get('/api/spotify/search', async (req, res) => {
+  const q = req.query.q; if (!q) return res.json({ items: [] });
+  const s = rSp(); if (!s.connected) return res.status(401).json({ error: 'not_connected' });
+  try {
+    const r = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=6`, { headers: { Authorization: `Bearer ${s.accessToken}` } });
+    if (!r.ok) return res.json({ items: [] });
+    const d = await r.json();
+    res.json({ items: (d.tracks?.items || []).map(t => ({ id: t.id, name: t.name, artists: t.artists.map(a => a.name).join(', '), image: t.album.images[2]?.url || t.album.images[0]?.url || '', uri: t.uri })) });
+  } catch { res.json({ items: [] }); }
+});
+
+app.post('/api/spotify/play', async (req, res) => {
+  const { uri, device_id } = req.body;
+  const s = rSp(); if (!s.connected) return res.status(401).json({ error: 'not_connected' });
+  try {
+    const u = device_id ? `https://api.spotify.com/v1/me/player/play?device_id=${device_id}` : 'https://api.spotify.com/v1/me/player/play';
+    const r = await fetch(u, { method: 'PUT', headers: { Authorization: `Bearer ${s.accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ uris: [uri] }) });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      return res.status(r.status).json({ error: e.error?.message || 'failed' });
+    }
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.get('/api/spotify/status', (req, res) => { const s = rSp(); res.json({ connected: !!s.connected, hasClientId: !!s.clientId, hasEnvConfig: !!SPOTIFY_CLIENT_ID }); });

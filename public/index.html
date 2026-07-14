@@ -82,7 +82,10 @@
             inset: 0;
             z-index: 0;
             pointer-events: none;
-            background: radial-gradient(ellipse 500px 350px at 10% 15%, rgba(232, 168, 56, 0.04), transparent), radial-gradient(ellipse 400px 400px at 90% 85%, rgba(232, 84, 84, 0.02), transparent)
+            background: 
+                radial-gradient(ellipse 600px 400px at 5% 10%, rgba(255, 0, 100, 0.04), transparent),
+                radial-gradient(ellipse 500px 400px at 95% 90%, rgba(0, 200, 255, 0.03), transparent),
+                radial-gradient(ellipse 400px 300px at 50% 50%, rgba(128, 0, 255, 0.02), transparent)
         }
 
         .titlebar {
@@ -93,7 +96,8 @@
             padding: 0 14px;
             -webkit-app-region: drag;
             background: rgba(10, 10, 14, 0.95);
-            border-bottom: 1px solid var(--bd);
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, #ff0040, #ff8000, #ffe600, #00ff88, #00ccff, #8000ff, #ff0080, #ff0040) 1;
             position: relative;
             z-index: 50;
             flex-shrink: 0
@@ -282,12 +286,13 @@
             border: 1px solid var(--bd);
             border-radius: 12px;
             overflow: hidden;
-            transition: border-color 0.2s;
+            transition: all 0.4s ease;
             position: relative
         }
 
         .card:hover {
-            border-color: var(--bl)
+            border-color: transparent;
+            animation: cardRgbGlow 4s linear infinite;
         }
 
         .ch {
@@ -1552,6 +1557,64 @@
                 transition-duration: 0.01ms !important
             }
         }
+
+        /* RGB Neon Animations */
+        @keyframes rgbSlide {
+            0% { background-position: 0% 50% }
+            100% { background-position: 400% 50% }
+        }
+
+        @keyframes cardRgbGlow {
+            0%   { box-shadow: 0 0 6px rgba(255, 0, 64, 0.4),  0 0 16px rgba(255, 0, 64, 0.15),  inset 0 0 0 1px rgba(255, 0, 64, 0.4); }
+            14%  { box-shadow: 0 0 6px rgba(255, 128, 0, 0.4), 0 0 16px rgba(255, 128, 0, 0.15), inset 0 0 0 1px rgba(255, 128, 0, 0.4); }
+            28%  { box-shadow: 0 0 6px rgba(255, 230, 0, 0.4), 0 0 16px rgba(255, 230, 0, 0.15), inset 0 0 0 1px rgba(255, 230, 0, 0.4); }
+            42%  { box-shadow: 0 0 6px rgba(0, 255, 136, 0.4), 0 0 16px rgba(0, 255, 136, 0.15), inset 0 0 0 1px rgba(0, 255, 136, 0.4); }
+            57%  { box-shadow: 0 0 6px rgba(0, 204, 255, 0.4), 0 0 16px rgba(0, 204, 255, 0.15), inset 0 0 0 1px rgba(0, 204, 255, 0.4); }
+            71%  { box-shadow: 0 0 6px rgba(128, 0, 255, 0.4), 0 0 16px rgba(128, 0, 255, 0.15), inset 0 0 0 1px rgba(128, 0, 255, 0.4); }
+            85%  { box-shadow: 0 0 6px rgba(255, 0, 128, 0.4), 0 0 16px rgba(255, 0, 128, 0.15), inset 0 0 0 1px rgba(255, 0, 128, 0.4); }
+            100% { box-shadow: 0 0 6px rgba(255, 0, 64, 0.4),  0 0 16px rgba(255, 0, 64, 0.15),  inset 0 0 0 1px rgba(255, 0, 64, 0.4); }
+        }
+
+        .tlogo {
+            background: linear-gradient(135deg, #ff0040, #ff8000, #ffe600, #00ff88, #00ccff, #8000ff) !important;
+            background-size: 300% 300% !important;
+            animation: rgbSlide 3s linear infinite !important;
+        }
+
+        .ti:focus {
+            border-color: transparent !important;
+            box-shadow: 0 0 0 2px rgba(0, 204, 255, 0.4), 0 0 10px rgba(0, 204, 255, 0.15) !important
+        }
+
+        .abtn {
+            background: linear-gradient(135deg, #ff0040, #ff8000, #00ccff, #8000ff) !important;
+            background-size: 300% 300% !important;
+            animation: rgbSlide 4s linear infinite !important;
+            border: none !important;
+        }
+
+        .abtn:hover {
+            box-shadow: 0 0 12px rgba(0, 204, 255, 0.4) !important;
+        }
+
+        .nb {
+            border-color: transparent !important;
+            position: relative;
+        }
+
+        .nb:hover {
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .rb:hover {
+            animation: cardRgbGlow 3s linear infinite !important;
+            border-color: transparent !important;
+        }
+
+        .eh {
+            border: 1px dashed transparent !important;
+            animation: cardRgbGlow 6s linear infinite;
+        }
     </style>
 </head>
 
@@ -1662,6 +1725,13 @@
                 </div>
                 <div class="cb">
                     <div id="spotTab">
+                        <div id="spotSearchContainer" class="hidden" style="margin-bottom:8px">
+                            <div class="yt-search">
+                                <input type="text" id="spotSearchInp" class="yt-search-inp" placeholder="Search Spotify..." onkeydown="if(event.key==='Enter') spotSearch()">
+                                <button class="yt-search-btn" style="color:var(--sp);background:rgba(29,185,84,0.12);border-color:rgba(29,185,84,0.2)" onclick="spotSearch()"><i class="fas fa-search"></i></button>
+                            </div>
+                            <div id="spotResults" class="yt-results"></div>
+                        </div>
                         <div id="spotBox">
                             <div class="sp-setup"><i class="fab fa-spotify"
                                     style="font-size:24px;color:var(--sp);opacity:0.3"></i>
@@ -1737,6 +1807,7 @@
         </div>
     </div>
 
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
     <script>
         let tasks = [], filter = 'all', openAI = null;
         const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML };
@@ -1843,6 +1914,7 @@
         async function loadSpotNow() {
           const d = await api('/api/spotify/now-playing');
           if (!d || !d.connected) return;
+          document.getElementById('spotSearchContainer').classList.remove('hidden');
           const box = document.getElementById('spotBox');
           const xBtn = `<button class="sp-dis" onclick="spotOut()" style="position:static;flex-shrink:0"><i class="fas fa-xmark"></i></button>`;
           if (!d.track) {
@@ -1851,11 +1923,117 @@
           }
           const t = d.track;
           const pct = d.playing && d.duration ? Math.round((d.progress / d.duration) * 100) : 0;
-          box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div>${xBtn}</div><div class="sp-play"><img class="sp-art" src="${t.image || ''}" onerror="this.style.background='var(--sf)'"><div class="sp-info"><div class="sp-trk">${esc(t.name)}</div><div class="sp-art2">${esc(t.artists)}</div><div class="sp-alb">${esc(t.album)}</div><div class="sp-bar"><div class="sp-bt"><div class="sp-bf" style="width:${pct}%"></div></div></div></div></div>`;
+          box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div>${xBtn}</div>
+            <div class="sp-play" style="flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;width:100%">
+                <img class="sp-art" src="${t.image || ''}" onerror="this.style.background='var(--sf)'">
+                <div class="sp-info" style="flex:1">
+                  <div class="sp-trk">${esc(t.name)}</div>
+                  <div class="sp-art2">${esc(t.artists)}</div>
+                  <div class="sp-alb">${esc(t.album)}</div>
+                </div>
+              </div>
+              <div class="sp-bar" style="width:100%"><div class="sp-bt"><div class="sp-bf" style="width:${pct}%"></div></div></div>
+              <div class="sp-controls" style="display:flex;justify-content:center;align-items:center;gap:16px;margin-top:2px">
+                <button onclick="spPrev()" style="background:none;border:none;color:var(--fl);cursor:pointer;font-size:12px;padding:4px"><i class="fas fa-backward-step"></i></button>
+                <button onclick="spPlayPause()" style="background:none;border:none;color:var(--f1);cursor:pointer;font-size:16px;padding:4px"><i class="fas ${d.playing ? 'fa-pause' : 'fa-play'}"></i></button>
+                <button onclick="spNext()" style="background:none;border:none;color:var(--fl);cursor:pointer;font-size:12px;padding:4px"><i class="fas fa-forward-step"></i></button>
+              </div>
+            </div>`;
         }
+        
+        let spPlayer = null;
+        let spReady = false;
+        
+        window.onSpotifyWebPlaybackSDKReady = () => { spReady = true; };
+        
+        async function initSpotifyPlayer() {
+          if (spPlayer || !spReady) return;
+          const r = await api('/api/spotify/token');
+          if (!r || !r.token) return;
+          
+          spPlayer = new window.Spotify.Player({
+            name: 'Taskflow Web Player',
+            getOAuthToken: async cb => { 
+              const tr = await api('/api/spotify/token');
+              if (tr && tr.token) cb(tr.token);
+            },
+            volume: 0.8
+          });
+          
+          spPlayer.addListener('ready', ({ device_id }) => {
+            console.log('Spotify Web Player Ready with Device ID', device_id);
+          });
+          
+          spPlayer.addListener('player_state_changed', state => {
+            if (!state) return;
+            // The SDK doesn't instantly update our /api/spotify/now-playing, so we let the polling pick it up.
+            // Or we could update the UI directly here for faster response.
+            // For now, loadSpotNow() handles the UI.
+          });
+          
+          spPlayer.connect();
+        }
+        
+        async function spPlayPause() {
+          if (spPlayer) {
+            await spPlayer.togglePlay();
+            setTimeout(loadSpotNow, 500); // refresh UI
+          }
+        }
+        async function spNext() {
+          if (spPlayer) {
+            await spPlayer.nextTrack();
+            setTimeout(loadSpotNow, 500);
+          }
+        }
+        async function spPrev() {
+          if (spPlayer) {
+            await spPlayer.previousTrack();
+            setTimeout(loadSpotNow, 500);
+          }
+        }
+        
+        async function spotSearch() {
+          const q = document.getElementById('spotSearchInp').value.trim();
+          if (!q) return;
+          const rbox = document.getElementById('spotResults');
+          rbox.innerHTML = '<div style="text-align:center;padding:10px;color:var(--fl);font-size:11px"><i class="fas fa-spinner fa-spin"></i> Searching...</div>';
+          const r = await api(`/api/spotify/search?q=${encodeURIComponent(q)}`);
+          if (!r || !r.items || !r.items.length) {
+            rbox.innerHTML = '<div style="text-align:center;padding:10px;color:var(--fl);font-size:11px">No results found</div>';
+            return;
+          }
+          rbox.innerHTML = r.items.map(t => `
+            <div class="yt-item" onclick="spotPlay('${t.uri}')">
+                <img class="yt-thumb" src="${t.image}" onerror="this.style.background='var(--sf)'">
+                <div class="yt-info">
+                    <div class="yt-title">${esc(t.name)}</div>
+                    <div class="yt-ch">${esc(t.artists)}</div>
+                </div>
+            </div>
+          `).join('');
+        }
+        
+        async function spotPlay(uri) {
+          const rbox = document.getElementById('spotResults');
+          rbox.innerHTML = ''; // clear search results on play
+          document.getElementById('spotSearchInp').value = '';
+          const device_id = spPlayer ? spPlayer._options.id : null;
+          const r = await api('/api/spotify/play', { method: 'POST', body: JSON.stringify({ uri, device_id }) });
+          if (r && r.error) {
+            toast('Playback failed: ' + r.error, 'error');
+          } else {
+            setTimeout(loadSpotNow, 600);
+          }
+        }
+
         function spotOut() {
           if (_spotPollTimer) { clearInterval(_spotPollTimer); _spotPollTimer = null; }
+          if (spPlayer) { spPlayer.disconnect(); spPlayer = null; }
           api('/api/spotify/disconnect', { method: 'DELETE' });
+          document.getElementById('spotSearchContainer').classList.add('hidden');
+          document.getElementById('spotResults').innerHTML = '';
           renderSpotSetup();
           document.getElementById('spotNav').innerHTML = '<i class="fab fa-spotify"></i> Connect';
           document.getElementById('spotNav').style.background = 'rgba(29,185,84,0.1)';
@@ -1928,6 +2106,7 @@
           spotHasEnvConfig = !!(config && config.hasEnvConfig);
           if (status && status.connected) {
             await loadSpotNow();
+            initSpotifyPlayer();
           } else {
             renderSpotSetup();
           }

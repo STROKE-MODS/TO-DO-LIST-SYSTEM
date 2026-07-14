@@ -28,7 +28,8 @@
             --ggl: #4285F4;
             --hi: #E85454;
             --md: #E8A838;
-            --lo: #3ECE7E
+            --lo: #3ECE7E;
+            --sp: #1DB954;
         }
 
         *,
@@ -63,18 +64,26 @@
         .widget {
             width: 100%;
             height: 100vh;
-            background: rgba(14, 14, 18, 0.95);
+            background: rgba(14, 14, 18, 0.97);
             border-radius: 14px;
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 12px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04)
+            animation: rgbGlow 6s linear infinite;
+            border: 1px solid transparent;
         }
 
         .al {
-            height: 2px;
-            background: linear-gradient(90deg, var(--ac), var(--ah), var(--ac));
+            height: 3px;
+            background: linear-gradient(90deg, #ff0040, #ff8000, #ffe600, #00ff88, #00ccff, #8000ff, #ff0080, #ff0040);
+            background-size: 400% 100%;
+            animation: rgbSlide 4s linear infinite;
             flex-shrink: 0
+        }
+
+        @keyframes rgbSlide {
+            0% { background-position: 0% 50% }
+            100% { background-position: 400% 50% }
         }
 
         .tb {
@@ -503,6 +512,43 @@
         .sp-dis { width:28px; height:28px; border-radius:6px; border:none; background:var(--dd); color:var(--dg); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:10px; transition:all .15s }
         .sp-dis:hover { background:rgba(232,84,84,0.2) }
 
+        /* Spotify CSS */
+        .sp-setup { text-align: center; padding: 8px 0 }
+        .sp-setup p { font-size: 10px; color: var(--f3); margin: 8px 0 12px; line-height: 1.4 }
+        .sp-inp { width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-family: inherit; background: var(--sf); border: 1px solid var(--bd); color: var(--fg); outline: none; transition: all 0.2s; margin-bottom: 8px }
+        .sp-inp:focus { box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.1) }
+        .sp-btn { width: 100%; padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 700; font-family: inherit; color: #fff; border: none; cursor: pointer; transition: all 0.2s }
+        .sp-btn:hover { transform: translateY(-1px) }
+        .sp-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none }
+        .sp-play { display: flex; gap: 12px; align-items: center }
+        .sp-art { width: 56px; height: 56px; border-radius: 7px; object-fit: cover; background: var(--sf); flex-shrink: 0 }
+        .sp-info { flex: 1; min-width: 0 }
+        .sp-trk { font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+        .sp-art2 { font-size: 11px; color: var(--f3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px }
+        .sp-alb { font-size: 10px; color: var(--fl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px }
+        .sp-bar { display: flex; align-items: center; gap: 6px; margin-top: 6px }
+        .sp-bt { flex: 1; height: 3px; border-radius: 2px; background: var(--sf); overflow: hidden }
+        .sp-bf { height: 100%; border-radius: 2px; background: var(--sp); transition: width 1s linear }
+        .sp-ind { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; color: var(--sp); text-transform: uppercase; letter-spacing: 0.4px }
+        .sp-ind .bars { display: flex; align-items: flex-end; gap: 1.5px; height: 10px }
+        .sp-ind .bars span { width: 2.5px; background: var(--sp); border-radius: 1px; animation: eq .8s ease-in-out infinite alternate }
+        .sp-ind .bars span:nth-child(1) { height: 3px; animation-delay: 0s }
+        .sp-ind .bars span:nth-child(2) { height: 7px; animation-delay: .2s }
+        .sp-ind .bars span:nth-child(3) { height: 10px; animation-delay: .4s }
+        @keyframes eq { from { height: 2px } to { height: 10px } }
+        .sp-paused { color: var(--fl) }
+
+        @keyframes rgbGlow {
+            0%   { box-shadow: 0 0 8px rgba(255, 0, 64, 0.5),  0 0 20px rgba(255, 0, 64, 0.2),  0 0 0 1.5px rgba(255, 0, 64, 0.6); }
+            14%  { box-shadow: 0 0 8px rgba(255, 128, 0, 0.5), 0 0 20px rgba(255, 128, 0, 0.2), 0 0 0 1.5px rgba(255, 128, 0, 0.6); }
+            28%  { box-shadow: 0 0 8px rgba(255, 230, 0, 0.5), 0 0 20px rgba(255, 230, 0, 0.2), 0 0 0 1.5px rgba(255, 230, 0, 0.6); }
+            42%  { box-shadow: 0 0 8px rgba(0, 255, 136, 0.5), 0 0 20px rgba(0, 255, 136, 0.2), 0 0 0 1.5px rgba(0, 255, 136, 0.6); }
+            57%  { box-shadow: 0 0 8px rgba(0, 204, 255, 0.5), 0 0 20px rgba(0, 204, 255, 0.2), 0 0 0 1.5px rgba(0, 204, 255, 0.6); }
+            71%  { box-shadow: 0 0 8px rgba(128, 0, 255, 0.5), 0 0 20px rgba(128, 0, 255, 0.2), 0 0 0 1.5px rgba(128, 0, 255, 0.6); }
+            85%  { box-shadow: 0 0 8px rgba(255, 0, 128, 0.5), 0 0 20px rgba(255, 0, 128, 0.2), 0 0 0 1.5px rgba(255, 0, 128, 0.6); }
+            100% { box-shadow: 0 0 8px rgba(255, 0, 64, 0.5),  0 0 20px rgba(255, 0, 64, 0.2),  0 0 0 1.5px rgba(255, 0, 64, 0.6); }
+        }
+
         .tf {
             display: flex;
             align-items: center;
@@ -795,7 +841,13 @@
         <div class="al"></div>
         <div class="tb">
             <div class="tl"><i class="fas fa-bolt"></i><span>Taskflow</span></div>
-            <div class="tbr"><button class="wb" id="btnMin"><i class="fas fa-minus"></i></button><button class="wb x"
+            <div class="tbr">
+                <div id="gglTopIcon" style="margin-right: 8px; display: flex; align-items: center; justify-content: center;">
+                    <button class="sp-btn" id="gglBtn" style="background:var(--ggl); padding: 4px 8px; font-size: 10px; border-radius: 4px; display: flex; align-items: center; gap: 4px; width: auto;" title="Sign in with Google">
+                        <i class="fab fa-google"></i> Sign in
+                    </button>
+                </div>
+                <button class="wb" id="btnMin"><i class="fas fa-minus"></i></button><button class="wb x"
                     id="btnClose"><i class="fas fa-xmark"></i></button></div>
         </div>
         <div class="wbody">
@@ -806,14 +858,11 @@
                 </div>
             </div>
             <div class="ws">
-                <div class="sl chip"><i class="fab fa-google"></i> Account</div>
-                <div id="gglBox">
-                    <div class="ggl-setup">
-                        <i class="fab fa-google" style="font-size:24px;color:var(--ggl);opacity:0.3"></i>
-                        <p>Sign in with Google to sync</p>
-                        <button class="sp-btn" id="gglBtn" style="background:var(--ggl);width:100%">
-                            <i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google
-                        </button>
+                <div class="sl chip"><i class="fab fa-spotify" style="color:var(--sp)"></i> Spotify</div>
+                <div id="spotBox">
+                    <div class="sp-setup" style="padding:4px 0">
+                        <i class="fas fa-spinner fa-spin" style="color:var(--sp);font-size:16px;"></i>
+                        <p style="margin-top:8px">Loading Spotify...</p>
                     </div>
                 </div>
             </div>
@@ -837,7 +886,9 @@
                 </div>
             </div>
         </div>
+        </div>
     </div>
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
     <script>
         let tasks = [], filter = 'all';
         async function api(u, o = {}) { try { const r = await fetch(u, { headers: { 'Content-Type': 'application/json' }, ...o }); if (!r.ok) throw new Error(r.status); return await r.json() } catch (e) { return null } }
@@ -862,15 +913,9 @@
           }, 2000);
         }
         function showGglProfile(u) {
-          document.getElementById('gglBox').innerHTML = `
-            <div class="ggl-profile">
-              <img class="ggl-avatar" src="${u.picture || ''}" onerror="this.style.background='var(--sf)'">
-              <div class="ggl-info">
-                <div class="ggl-name">${esc(u.name)}</div>
-                <div class="ggl-email">${esc(u.email)}</div>
-              </div>
-              <span class="ggl-badge"><i class="fas fa-check" style="font-size:8px"></i>Signed in</span>
-              <button class="sp-dis" onclick="gglOut()"><i class="fas fa-right-from-bracket"></i></button>
+          document.getElementById('gglTopIcon').innerHTML = `
+            <div style="display: flex; align-items: center; gap: 6px;" title="${esc(u.name)} (${esc(u.email)}) - Click to sign out">
+              <img src="${u.picture || ''}" onerror="this.style.background='var(--sf)'" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--bd); cursor: pointer;" onclick="gglOut()">
             </div>`;
         }
         async function loadGgl() {
@@ -881,14 +926,10 @@
         function gglOut() {
             if (_gglPollTimer) { clearInterval(_gglPollTimer); _gglPollTimer = null; }
             api('/api/google/logout', { method: 'DELETE' });
-            document.getElementById('gglBox').innerHTML = `
-                <div class="ggl-setup">
-                    <i class="fab fa-google" style="font-size:24px;color:var(--ggl);opacity:0.3"></i>
-                    <p>Sign in with Google to sync</p>
-                    <button class="sp-btn" id="gglBtn" style="background:var(--ggl);width:100%">
-                        <i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google
-                    </button>
-                </div>`;
+            document.getElementById('gglTopIcon').innerHTML = `
+                <button class="sp-btn" id="gglBtn" style="background:var(--ggl); padding: 4px 8px; font-size: 10px; border-radius: 4px; display: flex; align-items: center; gap: 4px; width: auto;" title="Sign in with Google">
+                    <i class="fab fa-google"></i> Sign in
+                </button>`;
             setupGgl();
             toast('Signed out', 'info');
         }
@@ -896,7 +937,7 @@
             const btn = document.getElementById('gglBtn');
             if (!btn) return;
             btn.addEventListener('click', async () => {
-                btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px"></i>Opening...';
+                btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
                 const r = await api('/api/google/setup', { method: 'POST' });
                 if (r && r.url) {
                     if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
@@ -904,7 +945,7 @@
                     toast('Signed in? Widget will update automatically.', 'info');
                     startGglPoll();
                 } else {
-                    btn.disabled = false; btn.innerHTML = '<i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google';
+                    btn.disabled = false; btn.innerHTML = '<i class="fab fa-google"></i> Sign in';
                     toast('Failed', 'error');
                 }
             });
@@ -931,9 +972,159 @@
         document.getElementById('btnClose').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.closeApp() });
         document.getElementById('btnMin').addEventListener('click', () => { if (window.electronAPI) window.electronAPI.minimizeApp() });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit() });
-        loadTasks(); loadStreaks(); loadGgl(); setupGgl();
+        let _spotPollTimer = null;
+        let spotHasEnvConfig = false;
+        let spPlayer = null;
+        let spReady = false;
+
+        window.onSpotifyWebPlaybackSDKReady = () => { spReady = true; };
+
+        function startSpotPoll() {
+            if (_spotPollTimer) return;
+            let attempts = 0;
+            _spotPollTimer = setInterval(async () => {
+                attempts++;
+                const s = await api('/api/spotify/status');
+                if (s && s.connected) {
+                    clearInterval(_spotPollTimer); _spotPollTimer = null;
+                    await loadSpotNow();
+                    toast('Spotify connected!', 'success');
+                } else if (attempts > 60) {
+                    clearInterval(_spotPollTimer); _spotPollTimer = null;
+                    renderSpotSetup();
+                }
+            }, 2000);
+        }
+
+        async function loadSpotNow() {
+            const d = await api('/api/spotify/now-playing');
+            if (!d || !d.connected) return;
+            const box = document.getElementById('spotBox');
+            const xBtn = `<button class="sp-dis" onclick="spotOut()" style="position:static;flex-shrink:0"><i class="fas fa-xmark"></i></button>`;
+            if (!d.track) {
+                box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--fl)"><i class="fab fa-spotify" style="color:var(--sp);margin-right:4px"></i>Connected</span>${xBtn}</div><div style="text-align:center;padding:6px 0"><i class="fab fa-spotify" style="font-size:20px;color:var(--sp);opacity:0.2"></i><p style="font-size:11px;color:var(--fl);margin-top:6px">Nothing playing</p></div>`;
+                return;
+            }
+            const t = d.track;
+            const pct = d.playing && d.duration ? Math.round((d.progress / d.duration) * 100) : 0;
+            box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div>${xBtn}</div>
+                <div class="sp-play" style="flex-direction:column;gap:8px">
+                    <div style="display:flex;align-items:center;gap:10px;width:100%">
+                        <img class="sp-art" src="${t.image || ''}" onerror="this.style.background='var(--sf)'">
+                        <div class="sp-info" style="flex:1">
+                            <div class="sp-trk">${esc(t.name)}</div>
+                            <div class="sp-art2">${esc(t.artists)}</div>
+                            <div class="sp-alb">${esc(t.album)}</div>
+                        </div>
+                    </div>
+                    <div class="sp-bar" style="width:100%"><div class="sp-bt"><div class="sp-bf" style="width:${pct}%"></div></div></div>
+                    <div class="sp-controls" style="display:flex;justify-content:center;align-items:center;gap:16px;margin-top:2px">
+                        <button onclick="spPrev()" style="background:none;border:none;color:var(--fl);cursor:pointer;font-size:12px;padding:4px"><i class="fas fa-backward-step"></i></button>
+                        <button onclick="spPlayPause()" style="background:none;border:none;color:var(--fg);cursor:pointer;font-size:16px;padding:4px"><i class="fas ${d.playing ? 'fa-pause' : 'fa-play'}"></i></button>
+                        <button onclick="spNext()" style="background:none;border:none;color:var(--fl);cursor:pointer;font-size:12px;padding:4px"><i class="fas fa-forward-step"></i></button>
+                    </div>
+                </div>`;
+        }
+
+        async function initSpotifyPlayer() {
+            if (spPlayer || !spReady) return;
+            const r = await api('/api/spotify/token');
+            if (!r || !r.token) return;
+            spPlayer = new window.Spotify.Player({
+                name: 'Taskflow Widget Player',
+                getOAuthToken: async cb => {
+                    const tr = await api('/api/spotify/token');
+                    if (tr && tr.token) cb(tr.token);
+                },
+                volume: 0.8
+            });
+            spPlayer.connect();
+        }
+
+        async function spPlayPause() { if (spPlayer) { await spPlayer.togglePlay(); setTimeout(loadSpotNow, 500); } }
+        async function spNext() { if (spPlayer) { await spPlayer.nextTrack(); setTimeout(loadSpotNow, 500); } }
+        async function spPrev() { if (spPlayer) { await spPlayer.previousTrack(); setTimeout(loadSpotNow, 500); } }
+
+        function spotOut() {
+            if (_spotPollTimer) { clearInterval(_spotPollTimer); _spotPollTimer = null; }
+            if (spPlayer) { spPlayer.disconnect(); spPlayer = null; }
+            api('/api/spotify/disconnect', { method: 'DELETE' });
+            renderSpotSetup();
+            toast('Spotify disconnected', 'info');
+        }
+
+        function renderSpotSetup() {
+            const box = document.getElementById('spotBox');
+            if (!box) return;
+            if (spotHasEnvConfig) {
+                box.innerHTML = `<div class="sp-setup" style="padding:4px 0">
+                    <i class="fab fa-spotify" style="font-size:24px;color:var(--sp);margin-bottom:8px;display:block"></i>
+                    <p style="margin-bottom:8px;font-size:11px">Connect your Spotify</p>
+                    <button class="sp-btn" id="spotBtn" style="background:var(--sp);display:inline-flex;align-items:center;gap:6px;justify-content:center">
+                        <i class="fab fa-spotify"></i>Connect
+                    </button>
+                </div>`;
+                setupSpotOAuth();
+            } else {
+                box.innerHTML = `<div class="sp-setup" style="padding:4px 0"><i class="fab fa-spotify" style="font-size:20px;color:var(--sp);opacity:0.3"></i><p style="margin-bottom:6px">Connect Spotify</p><input class="sp-inp" id="spotInp" placeholder="Client ID"><button class="sp-btn" id="spotBtn" disabled style="background:var(--sp)">Connect</button></div>`;
+                setupSpot();
+            }
+        }
+
+        function setupSpotOAuth() {
+            const btn = document.getElementById('spotBtn');
+            if (!btn) return;
+            btn.addEventListener('click', async () => {
+                btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>...';
+                const r = await api('/api/spotify/setup', { method: 'POST', body: JSON.stringify({}) });
+                if (r && r.url) {
+                    if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
+                    else window.open(r.url);
+                    toast('Spotify login opened', 'info');
+                    startSpotPoll();
+                } else {
+                    btn.disabled = false; btn.innerHTML = '<i class="fab fa-spotify"></i>Connect';
+                }
+            });
+        }
+
+        function setupSpot() {
+            const inp = document.getElementById('spotInp'), btn = document.getElementById('spotBtn');
+            if (!inp || !btn) return;
+            btn.disabled = true;
+            inp.addEventListener('input', () => { btn.disabled = !inp.value.trim(); });
+            btn.addEventListener('click', async () => {
+                if (!inp.value.trim()) return;
+                btn.disabled = true; btn.textContent = '...';
+                const r = await api('/api/spotify/setup', { method: 'POST', body: JSON.stringify({ clientId: inp.value.trim() }) });
+                if (r && r.url) {
+                    if (window.electronAPI && window.electronAPI.openExternal) window.electronAPI.openExternal(r.url);
+                    else window.open(r.url);
+                    startSpotPoll();
+                } else {
+                    btn.disabled = false; btn.textContent = 'Connect';
+                }
+            });
+        }
+
+        async function initSpot() {
+            const [status, config] = await Promise.all([
+                api('/api/spotify/status'),
+                api('/api/spotify/config')
+            ]);
+            spotHasEnvConfig = !!(config && config.hasEnvConfig);
+            if (status && status.connected) {
+                await loadSpotNow();
+                initSpotifyPlayer();
+            } else {
+                renderSpotSetup();
+            }
+        }
+
+        loadTasks(); loadStreaks(); loadGgl(); setupGgl(); initSpot();
         // Auto-sync Google account state every 15s (catches sign-ins from the main dashboard)
         setInterval(() => loadGgl(), 15000);
+        setInterval(() => loadSpotNow(), 5000);
     </script>
 </body>
 

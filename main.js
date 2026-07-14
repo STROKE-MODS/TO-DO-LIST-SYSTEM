@@ -57,7 +57,7 @@ function createWidget() {
     }
   });
   w.once('ready-to-show', () => w.show());
-  w.loadFile(path.join(__dirname, 'public', 'widget.html'));
+  w.loadURL(`http://localhost:${PORT}/widget`);
 }
 
 ipcMain.on('open-widget', () => { createWidget(); });
