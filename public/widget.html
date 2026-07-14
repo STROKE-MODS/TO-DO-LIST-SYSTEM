@@ -813,6 +813,14 @@
                 transition-duration: 0.01ms !important
             }
         }
+
+        .pri-sel { display: flex; gap: 4px; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid var(--bd); height: fit-content; align-items: center; }
+        .pri-btn { font-size: 10px; font-weight: 700; color: var(--fl); background: transparent; border: 1px solid transparent; padding: 4px 8px; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+        #pSelGrp .pri-btn { padding: 4px 6px; }
+        .pri-btn:hover { background: rgba(255,255,255,0.05); color: var(--fg); }
+        .pri-btn[data-val="low"].active { background: rgba(62, 206, 126, 0.15); color: var(--lo); border-color: rgba(62, 206, 126, 0.3); box-shadow: 0 0 10px rgba(62, 206, 126, 0.3); }
+        .pri-btn[data-val="medium"].active { background: rgba(232, 168, 56, 0.15); color: var(--md); border-color: rgba(232, 168, 56, 0.3); box-shadow: 0 0 10px rgba(232, 168, 56, 0.3); }
+        .pri-btn[data-val="high"].active { background: rgba(232, 84, 84, 0.15); color: var(--hi); border-color: rgba(232, 84, 84, 0.3); box-shadow: 0 0 10px rgba(232, 84, 84, 0.3); }
     </style>
 </head>
 
@@ -826,11 +834,14 @@
                     <div class="mf2"><label>Title</label><input id="eTitle" type="text" required maxlength="120"></div>
                     <div class="mf2"><label>Description</label><textarea id="eDesc" rows="2" maxlength="200"></textarea>
                     </div>
-                    <div class="mf2"><label>Priority</label><select id="ePri">
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
-                        </select></div><input type="hidden" id="eId">
+                    <div class="mf2"><label>Priority</label>
+                        <div class="pri-sel" id="ePriGrp">
+                            <button type="button" class="pri-btn" data-val="low" title="Low Priority">Low</button>
+                            <button type="button" class="pri-btn active" data-val="medium" title="Medium Priority">Med</button>
+                            <button type="button" class="pri-btn" data-val="high" title="High Priority">High</button>
+                        </div>
+                        <input type="hidden" id="ePri" value="medium">
+                    </div><input type="hidden" id="eId">
                     <div class="ma"><button type="button" class="mc" id="eCancel">Cancel</button><button type="submit"
                             class="ms">Save</button></div>
                 </form>
@@ -870,11 +881,13 @@
                 <div class="sl chip"><i class="fas fa-list-check"></i> Tasks</div>
                 <div class="tr">
                     <div class="tiw"><i class="fas fa-plus"></i><input type="text" class="ti" id="tInput"
-                            placeholder="Add a task..." maxlength="120"></div><select class="ps" id="pSel">
-                        <option value="low">Low</option>
-                        <option value="medium" selected>Med</option>
-                        <option value="high">High</option>
-                    </select><button class="ab" id="addBtn"><i class="fas fa-plus" style="font-size:9px"></i></button>
+                            placeholder="Add a task..." maxlength="120"></div>                    <div class="pri-sel" id="pSelGrp">
+                        <button type="button" class="pri-btn" data-val="low" title="Low Priority">L</button>
+                        <button type="button" class="pri-btn active" data-val="medium" title="Medium Priority">M</button>
+                        <button type="button" class="pri-btn" data-val="high" title="High Priority">H</button>
+                    </div>
+                    <input type="hidden" id="pSel" value="medium">
+                    <button class="ab" id="addBtn"><i class="fas fa-plus" style="font-size:9px"></i></button>
                 </div>
                 <div class="fl"><button class="fp active" data-f="all">All</button><button class="fp"
                         data-f="active">Active</button><button class="fp" data-f="completed">Done</button></div>
@@ -957,7 +970,7 @@
         async function toggleTask(id) { const r = await api(`/api/tasks/${id}/toggle`, { method: 'PATCH' }); if (r) { const t = tasks.find(t => t.id === id); if (t) t.completed = r.completed; renderTasks(); loadStreaks(); toast(r.completed ? 'Done' : 'Reopened', r.completed ? 'success' : 'info') } }
         async function deleteTask(id) { const el = document.querySelector(`.ti3[data-id="${id}"]`); if (el) el.style.opacity = '0'; await new Promise(r => setTimeout(r, 150)); const r = await api(`/api/tasks/${id}`, { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => t.id !== id); renderTasks(); loadStreaks(); toast('Deleted', 'error') } }
         async function clearDone() { const n = tasks.filter(t => t.completed).length; if (!n) { toast('Nothing', 'info'); return } const r = await api('/api/tasks/completed', { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => !t.completed); renderTasks(); loadStreaks(); toast(`Cleared ${n}`) } }
-        function openEdit(id) { const t = tasks.find(t => t.id === id); if (!t) return; document.getElementById('eTitle').value = t.title; document.getElementById('eDesc').value = t.desc || ''; document.getElementById('ePri').value = t.priority; document.getElementById('eId').value = id; document.getElementById('editModal').classList.remove('hidden'); setTimeout(() => document.getElementById('eTitle').focus(), 80) }
+        function openEdit(id) { const t = tasks.find(t => t.id === id); if (!t) return; document.getElementById('eTitle').value = t.title; document.getElementById('eDesc').value = t.desc || ''; document.getElementById('ePri').value = t.priority; Array.from(document.getElementById('ePriGrp').children).forEach(b => { if (b.dataset.val === t.priority) b.classList.add('active'); else b.classList.remove('active'); }); document.getElementById('eId').value = id; document.getElementById('editModal').classList.remove('hidden'); setTimeout(() => document.getElementById('eTitle').focus(), 80) }
         function closeEdit() { document.getElementById('editModal').classList.add('hidden') }
         async function saveEdit(e) { e.preventDefault(); const id = parseInt(document.getElementById('eId').value), title = document.getElementById('eTitle').value.trim(); if (!title) return; const r = await api(`/api/tasks/${id}`, { method: 'PUT', body: JSON.stringify({ title, desc: document.getElementById('eDesc').value.trim(), priority: document.getElementById('ePri').value }) }); if (r) { const t = tasks.find(t => t.id === id); if (t) Object.assign(t, r); renderTasks(); closeEdit(); toast('Updated') } }
         document.getElementById('tList').addEventListener('click', e => { const ck = e.target.closest('.tk'); if (ck) { toggleTask(parseInt(ck.dataset.id)); return } const ed = e.target.closest('.eb'); if (ed) { openEdit(parseInt(ed.dataset.id)); return } const dl = e.target.closest('.dl'); if (dl) { deleteTask(parseInt(dl.dataset.id)); return } });
@@ -1121,10 +1134,72 @@
             }
         }
 
+        function setupPriSel(grpId, inpId) {
+            const grp = document.getElementById(grpId);
+            const inp = document.getElementById(inpId);
+            if(!grp || !inp) return;
+            const btns = grp.querySelectorAll('.pri-btn');
+            btns.forEach(b => {
+                b.addEventListener('click', () => {
+                    btns.forEach(x => x.classList.remove('active'));
+                    b.classList.add('active');
+                    inp.value = b.dataset.val;
+                });
+            });
+        }
+        setupPriSel('pSelGrp', 'pSel');
+        setupPriSel('ePriGrp', 'ePri');
+
         loadTasks(); loadStreaks(); loadGgl(); setupGgl(); initSpot();
         // Auto-sync Google account state every 15s (catches sign-ins from the main dashboard)
         setInterval(() => loadGgl(), 15000);
         setInterval(() => loadSpotNow(), 5000);
+
+        // Custom Cursor Animation
+        const cursorStyle = document.createElement('style');
+        cursorStyle.innerHTML = `
+            * { cursor: none !important; }
+            #cursor-glow {
+                position: fixed; top: 0; left: 0;
+                width: 16px; height: 16px;
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 99999;
+                background: linear-gradient(135deg, #ff0040, #ff8000, #ffe600, #00ff88, #00ccff, #8000ff);
+                background-size: 300% 300%;
+                animation: rgbSlide 3s linear infinite;
+                box-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+                transition: width 0.2s, height 0.2s, box-shadow 0.2s;
+                mix-blend-mode: screen;
+            }
+            #cursor-glow.hovered {
+                width: 32px; height: 32px;
+                box-shadow: 0 0 25px rgba(255, 0, 100, 0.9);
+                background: transparent;
+                border: 2px solid #fff;
+            }
+        `;
+        document.head.appendChild(cursorStyle);
+        const cursor = document.createElement('div');
+        cursor.id = 'cursor-glow';
+        document.body.appendChild(cursor);
+        let cX = window.innerWidth / 2, cY = window.innerHeight / 2, mX = cX, mY = cY;
+        document.addEventListener('mousemove', e => { mX = e.clientX; mY = e.clientY; });
+        function animCursor() {
+            cX += (mX - cX) * 0.2; cY += (mY - cY) * 0.2;
+            cursor.style.transform = `translate(${cX - cursor.offsetWidth/2}px, ${cY - cursor.offsetHeight/2}px)`;
+            requestAnimationFrame(animCursor);
+        }
+        animCursor();
+        document.addEventListener('mouseover', e => {
+            const t = e.target;
+            if(window.getComputedStyle(t).cursor === 'pointer' || t.tagName === 'BUTTON' || t.tagName === 'A' || t.closest('button') || t.closest('a')) {
+                cursor.classList.add('hovered');
+            }
+        });
+        document.addEventListener('mouseout', () => cursor.classList.remove('hovered'));
+        document.addEventListener('mouseenter', () => cursor.style.display = 'block');
+        document.addEventListener('mouseleave', () => cursor.style.display = 'none');
     </script>
 </body>
 

@@ -62,9 +62,17 @@ function createWidget() {
 
 ipcMain.on('open-widget', () => { createWidget(); });
 ipcMain.on('open-external', (e, url) => { shell.openExternal(url); });
-ipcMain.on('close-app', () => { if (dashWin) dashWin.close(); });
-ipcMain.on('minimize-app', () => { if (dashWin) dashWin.minimize(); });
-ipcMain.on('maximize-app', () => { if (dashWin) dashWin.isMaximized() ? dashWin.unmaximize() : dashWin.maximize(); });
+ipcMain.on('close-app', (e) => { const win = BrowserWindow.fromWebContents(e.sender); if (win) win.close(); });
+ipcMain.on('minimize-app', (e) => { 
+  const win = BrowserWindow.fromWebContents(e.sender); 
+  if (win) {
+    const wasTop = win.isAlwaysOnTop();
+    if (wasTop) win.setAlwaysOnTop(false);
+    win.minimize();
+    if (wasTop) win.once('restore', () => win.setAlwaysOnTop(true));
+  }
+});
+ipcMain.on('maximize-app', (e) => { const win = BrowserWindow.fromWebContents(e.sender); if (win) { win.isMaximized() ? win.unmaximize() : win.maximize(); } });
 
 app.whenReady().then(async () => {
   startServer();
