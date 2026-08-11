@@ -1,3 +1,7 @@
 data/
 node_modules/
 .env
+release/
+dist/
+.claude/
+logo.png

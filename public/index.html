@@ -642,6 +642,178 @@
             animation-delay: .4s
         }
 
+        /* Volume slider */
+        .sp-vol-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 4px;
+            width: 100%
+        }
+
+        .sp-vol-row i {
+            font-size: 10px;
+            color: var(--fl);
+            flex-shrink: 0;
+            width: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: color 0.2s
+        }
+
+        .sp-vol-row i:hover {
+            color: var(--sp)
+        }
+
+        .sp-vol-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            flex: 1;
+            height: 3px;
+            border-radius: 2px;
+            background: var(--sf);
+            outline: none;
+            cursor: pointer;
+            transition: background 0.2s
+        }
+
+        .sp-vol-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--sp);
+            cursor: pointer;
+            transition: transform 0.15s;
+            box-shadow: 0 0 4px rgba(29, 185, 84, 0.3)
+        }
+
+        .sp-vol-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.3)
+        }
+
+        .sp-vol-slider::-moz-range-thumb {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--sp);
+            cursor: pointer;
+            border: none
+        }
+
+        .sp-vol-pct {
+            font-size: 8px;
+            color: var(--fl);
+            min-width: 22px;
+            text-align: right;
+            font-variant-numeric: tabular-nums
+        }
+
+        /* Device selector */
+        .sp-dev-wrap {
+            position: relative;
+            display: inline-block
+        }
+
+        .sp-dev-btn {
+            background: none;
+            border: 1px solid var(--bd);
+            color: var(--fl);
+            cursor: pointer;
+            font-size: 10px;
+            padding: 3px 6px;
+            border-radius: 5px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px
+        }
+
+        .sp-dev-btn:hover {
+            color: var(--sp);
+            border-color: rgba(29, 185, 84, 0.3);
+            background: rgba(29, 185, 84, 0.06)
+        }
+
+        .sp-dev-btn.active {
+            color: var(--sp);
+            border-color: rgba(29, 185, 84, 0.35);
+            background: rgba(29, 185, 84, 0.08)
+        }
+
+        .sp-dev-drop {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 6px);
+            right: 0;
+            min-width: 200px;
+            background: var(--cd);
+            border: 1px solid var(--bd);
+            border-radius: 8px;
+            padding: 4px;
+            z-index: 50;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            animation: devFadeIn 0.15s ease
+        }
+
+        .sp-dev-drop.open { display: block }
+
+        @keyframes devFadeIn {
+            from { opacity: 0; transform: translateY(4px) }
+            to   { opacity: 1; transform: translateY(0) }
+        }
+
+        .sp-dev-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            font-size: 11px;
+            color: var(--f2)
+        }
+
+        .sp-dev-item:hover {
+            background: var(--ch)
+        }
+
+        .sp-dev-item.active {
+            color: var(--sp)
+        }
+
+        .sp-dev-item i {
+            font-size: 12px;
+            width: 16px;
+            text-align: center;
+            flex-shrink: 0
+        }
+
+        .sp-dev-name {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .sp-dev-active-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--sp);
+            flex-shrink: 0
+        }
+
+        .sp-dev-empty {
+            text-align: center;
+            padding: 12px 8px;
+            font-size: 10px;
+            color: var(--fl);
+            line-height: 1.5
+        }
+
         @keyframes eq {
             from {
                 height: 2px
@@ -1647,7 +1819,18 @@
                             <button type="button" class="pri-btn" data-val="high" title="High Priority">High</button>
                         </div>
                         <input type="hidden" id="ePri" value="medium">
-                    </div><input type="hidden" id="eId">
+                    </div>
+                    <div class="mf2"><label>Category</label>
+                        <select id="eCat" style="width:100%;padding:8px 10px;border-radius:8px;font-size:12px;font-family:inherit;background:var(--sf);border:1px solid var(--bd);color:var(--fg);outline:none">
+                            <option value="Inbox">Inbox</option>
+                            <option value="Work">Work</option>
+                            <option value="Personal">Personal</option>
+                            <option value="Health">Health</option>
+                            <option value="Learning">Learning</option>
+                            <option value="Code">Code</option>
+                        </select>
+                    </div>
+                    <input type="hidden" id="eId">
                     <div class="ma"><button type="button" class="mc" id="eCancel">Cancel</button><button type="submit"
                             class="ms">Save</button></div>
                 </form>
@@ -1745,6 +1928,56 @@
             <div style="flex:1;display:flex;flex-direction:column;gap:14px">
                 <div class="card">
                     <div class="ch">
+                        <div class="cl"><i class="fas fa-clock"></i> Pomodoro Timer</div>
+                        <div style="display:flex;gap:4px">
+                           <button class="pri-btn" id="pomoBtnSettings" style="font-size:10px;padding:3px 6px" title="Timer Settings"><i class="fas fa-cog"></i></button>
+                        </div>
+                    </div>
+                    <div class="cb" style="display:flex;flex-direction:column;align-items:center;padding:16px 12px">
+                        <!-- Progress Circle -->
+                        <div style="position:relative;width:120px;height:120px;margin-bottom:12px">
+                            <svg style="transform:rotate(-90deg);width:120px;height:120px">
+                                <circle cx="60" cy="60" r="52" stroke="var(--bd)" stroke-width="6" fill="transparent" />
+                                <circle id="pomoProgress" cx="60" cy="60" r="52" stroke="var(--ac)" stroke-width="6" fill="transparent"
+                                        stroke-dasharray="326.7" stroke-dashoffset="0" style="transition:stroke-dashoffset 0.5s ease, stroke 0.5s ease" />
+                            </svg>
+                            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                                <span id="pomoTime" style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:var(--fg)">25:00</span>
+                                <span id="pomoModeText" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--fl);margin-top:2px">Work</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Control Buttons -->
+                        <div style="display:flex;gap:8px;width:100%;margin-bottom:10px">
+                            <button class="sp-btn" id="pomoStart" style="flex:2;background:var(--ac);color:var(--bg);height:32px;display:flex;align-items:center;justify-content:center;font-weight:700"><i class="fas fa-play" style="margin-right:6px"></i>Start</button>
+                            <button class="sp-btn" id="pomoSkip" style="flex:1;background:var(--sf);color:var(--f3);border:1px solid var(--bd);height:32px;display:flex;align-items:center;justify-content:center"><i class="fas fa-forward"></i></button>
+                        </div>
+                        
+                        <!-- Session Mode selection -->
+                        <div class="fls" style="margin-top:0;justify-content:center;width:100%">
+                            <button class="fp active" id="pomoModeWork" data-mode="work">Work</button>
+                            <button class="fp" id="pomoModeShort" data-mode="short">Short Break</button>
+                            <button class="fp" id="pomoModeLong" data-mode="long">Long Break</button>
+                        </div>
+
+                        <!-- Settings Panel (Hidden by default) -->
+                        <div id="pomoSettingsBox" class="hidden" style="width:100%;margin-top:12px;border-top:1px solid var(--bd);padding-top:12px">
+                            <div style="display:flex;gap:6px;margin-bottom:8px">
+                                <div style="flex:1"><label style="font-size:8px;color:var(--fl);font-weight:700;text-transform:uppercase">Work (m)</label><input type="number" id="pomoWorkVal" style="width:100%;padding:4px 6px;border-radius:6px;font-size:11px;background:var(--sf);border:1px solid var(--bd);color:var(--fg);outline:none" value="25"></div>
+                                <div style="flex:1"><label style="font-size:8px;color:var(--fl);font-weight:700;text-transform:uppercase">Short (m)</label><input type="number" id="pomoShortVal" style="width:100%;padding:4px 6px;border-radius:6px;font-size:11px;background:var(--sf);border:1px solid var(--bd);color:var(--fg);outline:none" value="5"></div>
+                                <div style="flex:1"><label style="font-size:8px;color:var(--fl);font-weight:700;text-transform:uppercase">Long (m)</label><input type="number" id="pomoLongVal" style="width:100%;padding:4px 6px;border-radius:6px;font-size:11px;background:var(--sf);border:1px solid var(--bd);color:var(--fg);outline:none" value="15"></div>
+                            </div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                                <span style="font-size:9px;color:var(--f3);font-weight:600">Auto-start Breaks</span>
+                                <input type="checkbox" id="pomoAutoStart" style="accent-color:var(--ac)">
+                            </div>
+                            <button class="sp-btn" id="pomoSaveSettings" style="background:var(--blu);color:#fff;height:26px;font-size:10px">Save Settings</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="ch">
                         <div class="cl gg"><i class="fab fa-google"></i> Account</div>
                     </div>
                     <div class="cb" id="gglBox">
@@ -1755,6 +1988,16 @@
                                 <i class="fab fa-google" style="margin-right:6px"></i>Sign in with Google
                             </button>
                         </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="ch">
+                        <div class="cl gg"><i class="fas fa-calendar-days"></i> Calendar Agenda</div>
+                        <button class="sp-dis" id="calRefreshBtn" style="position:static" title="Refresh Calendar"><i class="fas fa-arrows-rotate"></i></button>
+                    </div>
+                    <div class="cb" id="calBox" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto">
+                        <div style="text-align:center;padding:12px;color:var(--fl);font-size:10px">Connect Google to sync calendar events</div>
                     </div>
                 </div>
 
@@ -1800,10 +2043,22 @@
                             <button type="button" class="pri-btn" data-val="high" title="High Priority">H</button>
                         </div>
                         <input type="hidden" id="pSel" value="medium">
+                        
+                        <div class="pri-sel" id="catSelGrp" style="margin-left:6px;padding:2px 4px">
+                            <select id="catSel" style="background:transparent;border:none;color:var(--fl);font-size:10px;font-weight:700;outline:none;cursor:pointer;font-family:inherit">
+                                <option value="Inbox" style="background:var(--cd)">Inbox</option>
+                                <option value="Work" style="background:var(--cd)">Work</option>
+                                <option value="Personal" style="background:var(--cd)">Personal</option>
+                                <option value="Health" style="background:var(--cd)">Health</option>
+                                <option value="Learning" style="background:var(--cd)">Learning</option>
+                                <option value="Code" style="background:var(--cd)">Code</option>
+                            </select>
+                        </div>
+
                         <button class="abtn" id="addBtn"><i class="fas fa-plus" style="font-size:10px"></i>
                             Add</button>
                     </div>
-                    <div class="fls"><button class="fp active" data-f="all">All</button><button class="fp"
+                    <div class="fls" style="flex-wrap:wrap;row-gap:6px"><button class="fp active" data-f="all">All</button><button class="fp"
                             data-f="active">Active</button><button class="fp" data-f="completed">Done</button><span
                             style="width:1px;height:10px;background:var(--bd);margin:0 3px;align-self:center"></span><button
                             class="fp" data-f="high"><span class="pd hi"
@@ -1811,7 +2066,14 @@
                             class="fp" data-f="medium"><span class="pd me"
                                 style="display:inline-block;width:4px;height:4px;margin-right:2px;vertical-align:middle"></span>Med</button><button
                             class="fp" data-f="low"><span class="pd lo"
-                                style="display:inline-block;width:4px;height:4px;margin-right:2px;vertical-align:middle"></span>Low</button>
+                                style="display:inline-block;width:4px;height:4px;margin-right:2px;vertical-align:middle"></span>Low</button><span
+                            style="width:1px;height:10px;background:var(--bd);margin:0 3px;align-self:center"></span><button
+                            class="fp" data-f="cat:Inbox">Inbox</button><button
+                            class="fp" data-f="cat:Work">Work</button><button
+                            class="fp" data-f="cat:Personal">Personal</button><button
+                            class="fp" data-f="cat:Health">Health</button><button
+                            class="fp" data-f="cat:Learning">Learning</button><button
+                            class="fp" data-f="cat:Code">Code</button>
                     </div>
                     <div class="tl2" id="tList" role="list"></div>
                     <div class="tf">
@@ -1871,6 +2133,51 @@
           document.getElementById('gglNav').innerHTML = '<i class="fab fa-google"></i> ' + u.name.split(' ')[0];
           document.getElementById('gglNav').style.background = 'rgba(66,133,244,0.15)';
           if (typeof musicTab !== 'undefined' && musicTab === 'youtube') loadYouTubeTab();
+          loadCalendar();
+        }
+        async function loadCalendar() {
+          const calBox = document.getElementById('calBox');
+          if (!calBox) return;
+          const u = await api('/api/google/profile');
+          if (!u || !u.loggedIn) {
+            calBox.innerHTML = '<div style="text-align:center;padding:12px;color:var(--fl);font-size:10px">Connect Google to sync calendar events</div>';
+            return;
+          }
+          calBox.innerHTML = '<div style="text-align:center;padding:12px;color:var(--fl);font-size:10px"><i class="fas fa-spinner fa-spin" style="margin-right:4px"></i>Loading events...</div>';
+          const data = await api('/api/google/calendar');
+          if (!data || data.error) {
+            if (data && data.needsReauth) {
+              calBox.innerHTML = '<div style="text-align:center;padding:12px;color:var(--dg);font-size:10px">Google access expired. Re-authenticate account.</div>';
+            } else {
+              calBox.innerHTML = `<div style="text-align:center;padding:12px;color:var(--dg);font-size:10px">Failed to load events</div>`;
+            }
+            return;
+          }
+          if (!data.items || !data.items.length) {
+            calBox.innerHTML = '<div style="text-align:center;padding:12px;color:var(--fl);font-size:10px">No upcoming events found</div>';
+            return;
+          }
+          calBox.innerHTML = data.items.map(item => {
+            const start = new Date(item.start);
+            const end = new Date(item.end);
+            const dateStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const isAllDay = !item.start.includes('T');
+            const timeStr = isAllDay ? 'All Day' : `${start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - ${end.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+            const miniTimeStr = isAllDay ? 'All Day' : start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            return `
+              <div class="cal-event" onclick="window.electronAPI && electronAPI.openExternal('${item.link}')" style="display:flex;align-items:center;gap:10px;padding:6px 8px;background:var(--sf);border-radius:8px;border:1px solid transparent;transition:all 0.2s;cursor:pointer" onmouseover="this.style.borderColor='var(--bd)';this.style.background='var(--ch)'" onmouseout="this.style.borderColor='transparent';this.style.background='var(--sf)'">
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--ad);color:var(--ac);padding:4px;border-radius:6px;min-width:54px;font-size:9px;font-weight:700;text-align:center">
+                  <span>${dateStr}</span>
+                  <span style="font-size:8px;color:var(--fl);margin-top:1px;font-weight:500">${miniTimeStr}</span>
+                </div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:11px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(item.summary)}">${esc(item.summary)}</div>
+                  <div style="font-size:9.5px;color:var(--fl);margin-top:1px">${timeStr}</div>
+                </div>
+                <i class="fas fa-chevron-right" style="font-size:8px;color:var(--fl)"></i>
+              </div>
+            `;
+          }).join('');
         }
         async function loadGgl() {
           const u = await api('/api/google/profile');
@@ -1884,6 +2191,7 @@
           setupGgl();
           document.getElementById('gglNav').innerHTML = '<i class="fab fa-google"></i> Sign in';
           document.getElementById('gglNav').style.background = 'rgba(66,133,244,0.1)';
+          document.getElementById('calBox').innerHTML = '<div style="text-align:center;padding:12px;color:var(--fl);font-size:10px">Connect Google to sync calendar events</div>';
           toast('Signed out', 'info');
           if (typeof musicTab !== 'undefined' && musicTab === 'youtube') loadYouTubeTab();
         }
@@ -1946,7 +2254,8 @@
           }
           const t = d.track;
           const pct = d.playing && d.duration ? Math.round((d.progress / d.duration) * 100) : 0;
-          box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div>${xBtn}</div>
+          const volPct = typeof spCurrentVol === 'number' ? spCurrentVol : 80;
+          box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="sp-ind ${d.playing ? '' : 'sp-paused'}">${d.playing ? '<div class="bars"><span></span><span></span><span></span></div> Playing' : '<i class="fas fa-pause" style="font-size:8px"></i> Paused'}</div><div style="display:flex;align-items:center;gap:6px">${xBtn}<div class="sp-dev-wrap"><button class="sp-dev-btn" onclick="toggleDevices(event)" title="Devices"><i class="fas fa-display"></i><i class="fas fa-caret-up" style="font-size:7px"></i></button><div class="sp-dev-drop" id="spDevDrop"><div class="sp-dev-empty"><i class="fas fa-spinner fa-spin"></i> Loading...</div></div></div></div></div>
             <div class="sp-play" style="flex-direction:column;gap:8px">
               <div style="display:flex;align-items:center;gap:10px;width:100%">
                 <img class="sp-art" src="${t.image || ''}" onerror="this.style.background='var(--sf)'">
@@ -1961,6 +2270,11 @@
                 <button onclick="spPrev()" style="background:none;border:none;color:var(--fl);cursor:pointer;font-size:12px;padding:4px"><i class="fas fa-backward-step"></i></button>
                 <button onclick="spPlayPause()" style="background:none;border:none;color:var(--f1);cursor:pointer;font-size:16px;padding:4px"><i class="fas ${d.playing ? 'fa-pause' : 'fa-play'}"></i></button>
                 <button onclick="spNext()" style="background:none;border:none;color:var(--fl);cursor:pointer;font-size:12px;padding:4px"><i class="fas fa-forward-step"></i></button>
+              </div>
+              <div class="sp-vol-row">
+                <i class="fas ${volPct === 0 ? 'fa-volume-xmark' : volPct < 50 ? 'fa-volume-low' : 'fa-volume-high'}" onclick="spToggleMute()"></i>
+                <input type="range" class="sp-vol-slider" min="0" max="100" value="${volPct}" oninput="spVolChange(this.value)" onchange="spVolCommit(this.value)">
+                <span class="sp-vol-pct">${volPct}%</span>
               </div>
             </div>`;
         }
@@ -1998,24 +2312,102 @@
           spPlayer.connect();
         }
         
+        // --- Global playback controls (work across all devices) ---
+        let spCurrentVol = 80;
+        let _spVolTimer = null;
+
         async function spPlayPause() {
-          if (spPlayer) {
-            await spPlayer.togglePlay();
-            setTimeout(loadSpotNow, 500); // refresh UI
+          const d = await api('/api/spotify/now-playing');
+          if (d && d.playing) {
+            await api('/api/spotify/pause', { method: 'PUT' });
+          } else {
+            await api('/api/spotify/resume', { method: 'PUT' });
           }
+          setTimeout(loadSpotNow, 500);
         }
         async function spNext() {
-          if (spPlayer) {
-            await spPlayer.nextTrack();
-            setTimeout(loadSpotNow, 500);
-          }
+          await api('/api/spotify/next', { method: 'POST' });
+          setTimeout(loadSpotNow, 700);
         }
         async function spPrev() {
-          if (spPlayer) {
-            await spPlayer.previousTrack();
-            setTimeout(loadSpotNow, 500);
+          await api('/api/spotify/previous', { method: 'POST' });
+          setTimeout(loadSpotNow, 700);
+        }
+
+        // Volume: update UI immediately, debounce the API call
+        function spVolChange(val) {
+          spCurrentVol = parseInt(val);
+          const pctEl = document.querySelector('.sp-vol-pct');
+          const iconEl = document.querySelector('.sp-vol-row i');
+          if (pctEl) pctEl.textContent = val + '%';
+          if (iconEl) iconEl.className = 'fas ' + (val == 0 ? 'fa-volume-xmark' : val < 50 ? 'fa-volume-low' : 'fa-volume-high');
+        }
+        function spVolCommit(val) {
+          clearTimeout(_spVolTimer);
+          _spVolTimer = setTimeout(() => {
+            api('/api/spotify/volume', { method: 'PUT', body: JSON.stringify({ volume_percent: parseInt(val) }) });
+          }, 200);
+        }
+        function spToggleMute() {
+          const slider = document.querySelector('.sp-vol-slider');
+          if (!slider) return;
+          if (parseInt(slider.value) > 0) {
+            spCurrentVol = 0;
+            slider.value = 0;
+            spVolChange(0);
+            spVolCommit(0);
+          } else {
+            spCurrentVol = 80;
+            slider.value = 80;
+            spVolChange(80);
+            spVolCommit(80);
           }
         }
+
+        // --- Device selector ---
+        function getDeviceIcon(type) {
+          const map = { Computer: 'fa-laptop', Smartphone: 'fa-mobile-screen', Speaker: 'fa-volume-high', TV: 'fa-tv', CastVideo: 'fa-chromecast', CastAudio: 'fa-chromecast', Automobile: 'fa-car' };
+          return map[type] || 'fa-speaker-deck';
+        }
+
+        async function toggleDevices(e) {
+          e.stopPropagation();
+          const drop = document.getElementById('spDevDrop');
+          if (!drop) return;
+          if (drop.classList.contains('open')) { drop.classList.remove('open'); return; }
+          drop.innerHTML = '<div class="sp-dev-empty"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+          drop.classList.add('open');
+          const r = await api('/api/spotify/devices');
+          if (!r || !r.devices || !r.devices.length) {
+            drop.innerHTML = '<div class="sp-dev-empty"><i class="fas fa-circle-exclamation" style="margin-bottom:4px;display:block;font-size:14px;opacity:0.4"></i>No devices found.<br>Open Spotify on another device.</div>';
+            return;
+          }
+          drop.innerHTML = r.devices.map(d => `<div class="sp-dev-item${d.is_active ? ' active' : ''}" onclick="spTransfer('${d.id}', event)">
+            <i class="fas ${getDeviceIcon(d.type)}"></i>
+            <span class="sp-dev-name">${esc(d.name)}</span>
+            ${d.is_active ? '<span class="sp-dev-active-dot"></span>' : ''}
+          </div>`).join('');
+        }
+
+        async function spTransfer(deviceId, e) {
+          if (e) e.stopPropagation();
+          const drop = document.getElementById('spDevDrop');
+          if (drop) drop.classList.remove('open');
+          toast('Transferring playback...', 'info');
+          const r = await api('/api/spotify/transfer', { method: 'PUT', body: JSON.stringify({ device_id: deviceId }) });
+          if (r && r.success) {
+            toast('Playback transferred!', 'success');
+            setTimeout(loadSpotNow, 800);
+          } else {
+            toast('Transfer failed: ' + (r?.error || 'unknown error'), 'error');
+          }
+        }
+
+        // Close device dropdown when clicking outside
+        document.addEventListener('click', () => {
+          const drop = document.getElementById('spDevDrop');
+          if (drop) drop.classList.remove('open');
+        });
         
         async function spotSearch() {
           const q = document.getElementById('spotSearchInp').value.trim();
@@ -2205,15 +2597,174 @@
         async function loadTasks() { const d = await api('/api/tasks'); if (d) { tasks = d; renderTasks() } }
         function renderTasks() { const c = document.getElementById('tList'); let f = [...tasks]; if (filter === 'active') f = f.filter(t => !t.completed); else if (filter === 'completed') f = f.filter(t => t.completed); else if (['high', 'medium', 'low'].includes(filter)) f = f.filter(t => t.priority === filter); const po = { high: 0, medium: 1, low: 2 }; f.sort((a, b) => { if (a.completed !== b.completed) return a.completed ? 1 : -1; if (po[a.priority] !== po[b.priority]) return po[a.priority] - po[b.priority]; return new Date(b.created) - new Date(a.created) }); if (!f.length) { c.innerHTML = `<div class="te"><i class="fas fa-clipboard-check"></i><p>${tasks.length ? 'No matches' : 'No tasks yet'}</p></div>` } else { c.innerHTML = f.map((t, i) => `<div class="ti3 ${t.completed ? 'done' : ''} t-in" style="animation-delay:${i * 20}ms" data-id="${t.id}"><div class="pd ${t.priority}"></div><div class="tk ${t.completed ? 'on' : ''}" data-id="${t.id}" role="checkbox" tabindex="0">${t.completed ? '<i class="fas fa-check" style="font-size:8px;color:var(--bg)"></i>' : ''}</div><div style="flex:1;min-width:0"><div class="tt">${esc(t.title)}</div>${t.desc ? `<div class="td2">${esc(t.desc)}</div>` : ''}</div><div class="ta"><button class="tb3 ai" data-id="${t.id}" title="AI Review"><i class="fas fa-wand-magic-sparkles"></i></button><button class="tb3 ed" data-id="${t.id}" title="Edit"><i class="fas fa-pen"></i></button><button class="tb3 dl" data-id="${t.id}" title="Delete"><i class="fas fa-trash-can"></i></button></div></div>${openAI === t.id ? '<div class="ap" id="aiPanel"></div>' : ''}`).join(''); if (openAI) loadAI(openAI) } const ac = tasks.filter(t => !t.completed).length, dc = tasks.filter(t => t.completed).length; document.getElementById('aCnt').textContent = ac; document.getElementById('dCnt').textContent = dc; document.getElementById('badge').textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`; document.getElementById('taskStats').textContent = `${ac} remaining` }
 
-        async function loadAI(id) { const p = document.getElementById('aiPanel'); if (!p) return; p.innerHTML = '<div style="text-align:center;padding:10px;color:var(--fl);font-size:11px"><i class="fas fa-wand-magic-sparkles" style="margin-right:5px;color:var(--blu)"></i>Analyzing...</div>'; const d = await api(`/api/tasks/${id}/review`, { method: 'POST' }); if (!d) { p.innerHTML = '<div style="padding:10px;color:var(--dg);font-size:11px">Failed</div>'; return } const sc = d.score >= 75 ? 'var(--sc)' : d.score >= 50 ? 'var(--ac)' : 'var(--dg)'; p.innerHTML = `<div class="ah"><div class="asr" style="color:${sc};border-color:${sc}">${d.score}</div><div class="am"><div class="alv">${d.level}</div><div class="atm"><i class="far fa-clock" style="margin-right:3px"></i>${d.time}</div><div class="acx">Complexity: ${d.complexity}/100</div></div></div><div class="asl">${d.suggestions.map(s => `<div class="asi"><i class="fas ${s.icon}"></i><span>${esc(s.text)}</span></div>`).join('')}</div>` }
+        async function loadAI(id) {
+          const p = document.getElementById('aiPanel');
+          if (!p) return;
+          p.innerHTML = '<div style="text-align:center;padding:10px;color:var(--fl);font-size:11px"><i class="fas fa-wand-magic-sparkles" style="margin-right:5px;color:var(--blu)"></i>Analyzing with AI...</div>';
+          const d = await api(`/api/tasks/${id}/review`, { method: 'POST' });
+          if (!d) {
+            p.innerHTML = '<div style="padding:10px;color:var(--dg);font-size:11px">Failed to load AI review</div>';
+            return;
+          }
+          const sc = d.score >= 75 ? 'var(--sc)' : d.score >= 50 ? 'var(--ac)' : 'var(--dg)';
+          
+          let subtasksHTML = '';
+          if (d.subtasksState && d.subtasksState.length > 0) {
+            subtasksHTML = `
+              <div style="margin-top:10px;border-top:1px dashed var(--bd);padding-top:8px">
+                <div style="font-size:9px;font-weight:700;color:var(--fl);text-transform:uppercase;margin-bottom:6px;letter-spacing:0.5px">AI Action Steps</div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  ${d.subtasksState.map((st, idx) => `
+                    <div style="display:flex;align-items:center;gap:8px" class="subtask-row">
+                      <input type="checkbox" ${st.completed ? 'checked' : ''} onchange="toggleSubtask(${id}, ${idx})" style="accent-color:var(--blu);width:12px;height:12px;cursor:pointer">
+                      <span style="font-size:10.5px;color:${st.completed ? 'var(--fl)' : 'var(--fg)'};text-decoration:${st.completed ? 'line-through' : 'none'};transition:all 0.2s">${esc(st.text)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }
 
-        async function addTask() { const inp = document.getElementById('tInput'), title = inp.value.trim(); if (!title) { inp.focus(); return } const t = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ title, priority: document.getElementById('pSel').value }) }); if (t) { tasks.unshift(t); renderTasks(); toast('Added'); inp.value = ''; inp.focus() } }
+          p.innerHTML = `
+            <div class="ah">
+              <div class="asr" style="color:${sc};border-color:${sc}">${d.score}</div>
+              <div class="am">
+                <div class="alv">${d.level}</div>
+                <div class="atm"><i class="far fa-clock" style="margin-right:3px"></i>Time: ${d.time}</div>
+                <div class="acx">Complexity: ${d.complexity}/100 ${d.source === 'gemini' ? '✨' : ''}</div>
+              </div>
+            </div>
+            <div class="asl">
+              ${d.suggestions.map(s => `<div class="asi"><i class="fas ${s.icon}"></i><span>${esc(s.text)}</span></div>`).join('')}
+            </div>
+            ${subtasksHTML}
+          `;
+        }
+
+        async function toggleSubtask(id, idx) {
+          const r = await api(`/api/tasks/${id}/subtask/${idx}/toggle`, { method: 'PATCH' });
+          if (r) {
+            const t = tasks.find(t => t.id === id);
+            if (t) {
+              t.subtasks = r.subtasks;
+              t.aiReview = r.aiReview;
+            }
+            loadAI(id);
+          }
+        }
+
+        function renderTasks() {
+          const c = document.getElementById('tList');
+          let f = [...tasks];
+          if (filter === 'active') {
+            f = f.filter(t => !t.completed);
+          } else if (filter === 'completed') {
+            f = f.filter(t => t.completed);
+          } else if (['high', 'medium', 'low'].includes(filter)) {
+            f = f.filter(t => t.priority === filter);
+          } else if (filter.startsWith('cat:')) {
+            const catVal = filter.split(':')[1];
+            f = f.filter(t => t.category === catVal);
+          }
+          const po = { high: 0, medium: 1, low: 2 };
+          f.sort((a, b) => {
+            if (a.completed !== b.completed) return a.completed ? 1 : -1;
+            if (po[a.priority] !== po[b.priority]) return po[a.priority] - po[b.priority];
+            return new Date(b.created) - new Date(a.created);
+          });
+          if (!f.length) {
+            c.innerHTML = `<div class="te"><i class="fas fa-clipboard-check"></i><p>${tasks.length ? 'No matches' : 'No tasks yet'}</p></div>`;
+          } else {
+            c.innerHTML = f.map((t, i) => `
+              <div class="ti3 ${t.completed ? 'done' : ''} t-in" style="animation-delay:${i * 20}ms" data-id="${t.id}">
+                <div class="pd ${t.priority}"></div>
+                <div class="tk ${t.completed ? 'on' : ''}" data-id="${t.id}" role="checkbox" tabindex="0">
+                  ${t.completed ? '<i class="fas fa-check" style="font-size:8px;color:var(--bg)"></i>' : ''}
+                </div>
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <div class="tt">${esc(t.title)}</div>
+                    <span style="font-size:8px;font-weight:700;text-transform:uppercase;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.06);color:var(--fl);letter-spacing:0.3px">${esc(t.category || 'Inbox')}</span>
+                  </div>
+                  ${t.desc ? `<div class="td2">${esc(t.desc)}</div>` : ''}
+                </div>
+                <div class="ta">
+                  <button class="tb3 ai" data-id="${t.id}" title="AI Review"><i class="fas fa-wand-magic-sparkles"></i></button>
+                  <button class="tb3 ed" data-id="${t.id}" title="Edit"><i class="fas fa-pen"></i></button>
+                  <button class="tb3 dl" data-id="${t.id}" title="Delete"><i class="fas fa-trash-can"></i></button>
+                </div>
+              </div>
+              ${openAI === t.id ? '<div class="ap" id="aiPanel"></div>' : ''}
+            `).join('');
+            if (openAI) loadAI(openAI);
+          }
+          const ac = tasks.filter(t => !t.completed).length;
+          const dc = tasks.filter(t => t.completed).length;
+          document.getElementById('aCnt').textContent = ac;
+          document.getElementById('dCnt').textContent = dc;
+          document.getElementById('badge').textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`;
+          document.getElementById('taskStats').textContent = `${ac} remaining`;
+        }
+
+        async function addTask() {
+          const inp = document.getElementById('tInput'), title = inp.value.trim();
+          if (!title) { inp.focus(); return; }
+          const t = await api('/api/tasks', {
+            method: 'POST',
+            body: JSON.stringify({
+              title,
+              priority: document.getElementById('pSel').value,
+              category: document.getElementById('catSel').value
+            })
+          });
+          if (t) {
+            tasks.unshift(t);
+            renderTasks();
+            toast('Added');
+            inp.value = '';
+            inp.focus();
+          }
+        }
         async function toggleTask(id) { const r = await api(`/api/tasks/${id}/toggle`, { method: 'PATCH' }); if (r) { const t = tasks.find(t => t.id === id); if (t) t.completed = r.completed; renderTasks(); loadStreaks(); loadStats(); toast(r.completed ? 'Done!' : 'Reopened', r.completed ? 'success' : 'info') } }
         async function deleteTask(id) { const el = document.querySelector(`.ti3[data-id="${id}"]`); if (el) { el.classList.remove('t-in'); el.classList.add('t-out'); await new Promise(r => setTimeout(r, 200)) } const r = await api(`/api/tasks/${id}`, { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => t.id !== id); renderTasks(); loadStreaks(); loadStats(); toast('Deleted', 'error') } }
         async function clearDone() { const n = tasks.filter(t => t.completed).length; if (!n) { toast('Nothing', 'info'); return } const r = await api('/api/tasks/completed', { method: 'DELETE' }); if (r) { tasks = tasks.filter(t => !t.completed); renderTasks(); loadStreaks(); loadStats(); toast(`Cleared ${n}`) } }
-        function openEdit(id) { const t = tasks.find(t => t.id === id); if (!t) return; document.getElementById('eTitle').value = t.title; document.getElementById('eDesc').value = t.desc || ''; document.getElementById('ePri').value = t.priority; Array.from(document.getElementById('ePriGrp').children).forEach(b => { if (b.dataset.val === t.priority) b.classList.add('active'); else b.classList.remove('active'); }); document.getElementById('eId').value = id; document.getElementById('editModal').classList.remove('hidden'); setTimeout(() => document.getElementById('eTitle').focus(), 80) }
+        function openEdit(id) {
+          const t = tasks.find(t => t.id === id);
+          if (!t) return;
+          document.getElementById('eTitle').value = t.title;
+          document.getElementById('eDesc').value = t.desc || '';
+          document.getElementById('ePri').value = t.priority;
+          document.getElementById('eCat').value = t.category || 'Inbox';
+          Array.from(document.getElementById('ePriGrp').children).forEach(b => {
+            if (b.dataset.val === t.priority) b.classList.add('active');
+            else b.classList.remove('active');
+          });
+          document.getElementById('eId').value = id;
+          document.getElementById('editModal').classList.remove('hidden');
+          setTimeout(() => document.getElementById('eTitle').focus(), 80);
+        }
         function closeEdit() { document.getElementById('editModal').classList.add('hidden') }
-        async function saveEdit(e) { e.preventDefault(); const id = parseInt(document.getElementById('eId').value), title = document.getElementById('eTitle').value.trim(); if (!title) return; const r = await api(`/api/tasks/${id}`, { method: 'PUT', body: JSON.stringify({ title, desc: document.getElementById('eDesc').value.trim(), priority: document.getElementById('ePri').value }) }); if (r) { const t = tasks.find(t => t.id === id); if (t) Object.assign(t, r); renderTasks(); closeEdit(); toast('Updated') } }
+        async function saveEdit(e) {
+          e.preventDefault();
+          const id = parseInt(document.getElementById('eId').value), title = document.getElementById('eTitle').value.trim();
+          if (!title) return;
+          const r = await api(`/api/tasks/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              title,
+              desc: document.getElementById('eDesc').value.trim(),
+              priority: document.getElementById('ePri').value,
+              category: document.getElementById('eCat').value
+            })
+          });
+          if (r) {
+            const t = tasks.find(t => t.id === id);
+            if (t) Object.assign(t, r);
+            renderTasks();
+            closeEdit();
+            toast('Updated');
+          }
+        }
 
         document.getElementById('tList').addEventListener('click', e => { const ck = e.target.closest('.tk'); if (ck) { toggleTask(parseInt(ck.dataset.id)); return } const ai = e.target.closest('.ai'); if (ai) { const id = parseInt(ai.dataset.id); openAI = openAI === id ? null : id; renderTasks(); return } const ed = e.target.closest('.ed'); if (ed) { openEdit(parseInt(ed.dataset.id)); return } const dl = e.target.closest('.dl'); if (dl) { deleteTask(parseInt(dl.dataset.id)); return } });
         document.getElementById('tList').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const ck = e.target.closest('.tk'); if (ck) { e.preventDefault(); toggleTask(parseInt(ck.dataset.id)) } } });
@@ -2242,8 +2793,187 @@
         });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeEdit(); if (openAI !== null) { openAI = null; renderTasks() } } });
 
-        function loadAll() { loadSys(); loadQuote(); loadTasks(); loadStreaks(); loadStats(); loadGgl(); initSpot(); }
+        // ── Pomodoro Timer Logic ──────────────────────────────────────────────
+        let pomoSettings = { work: 25, short: 5, long: 15, autoStart: false };
+        let pomoLastIsRunning = false;
+
+        async function initPomo() {
+          const res = await api('/api/pomodoro');
+          if (res && res.settings) {
+            pomoSettings = res.settings;
+            document.getElementById('pomoWorkVal').value = pomoSettings.work;
+            document.getElementById('pomoShortVal').value = pomoSettings.short;
+            document.getElementById('pomoLongVal').value = pomoSettings.long;
+            document.getElementById('pomoAutoStart').checked = !!pomoSettings.autoStart;
+          }
+          setupPomoListeners();
+          syncPomo();
+          setInterval(syncPomo, 1000);
+        }
+
+        function playPomoAlarm() {
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            osc.start();
+            osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15); // A5
+            gain.gain.setValueAtTime(0.1, ctx.currentTime + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+            osc.stop(ctx.currentTime + 0.6);
+          } catch (e) {
+            console.error("Audio failed:", e);
+          }
+        }
+
+        async function syncPomo() {
+          const state = await api('/api/pomodoro/timer');
+          if (!state) return;
+
+          // Format time MM:SS
+          const m = Math.floor(state.timeLeft / 60).toString().padStart(2, '0');
+          const s = (state.timeLeft % 60).toString().padStart(2, '0');
+          document.getElementById('pomoTime').textContent = `${m}:${s}`;
+
+          // Mode text
+          const modeLabel = state.mode === 'work' ? 'Work' : state.mode === 'short' ? 'Short Break' : 'Long Break';
+          document.getElementById('pomoModeText').textContent = modeLabel;
+
+          // Set active mode buttons
+          document.querySelectorAll('[id^="pomoModeWork"], [id^="pomoModeShort"], [id^="pomoModeLong"]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === state.mode);
+          });
+
+          // Toggle start/pause icon
+          const startBtn = document.getElementById('pomoStart');
+          if (state.isRunning) {
+            startBtn.innerHTML = '<i class="fas fa-pause" style="margin-right:6px"></i>Pause';
+            startBtn.style.background = 'var(--dg)';
+            startBtn.style.color = '#fff';
+          } else {
+            startBtn.innerHTML = '<i class="fas fa-play" style="margin-right:6px"></i>Start';
+            startBtn.style.background = 'var(--ac)';
+            startBtn.style.color = 'var(--bg)';
+          }
+
+          // Progress ring SVG circle stroke
+          const circ = 326.7;
+          const progress = state.timeLeft / (state.duration || 1);
+          const offset = circ * (1 - progress);
+          const progressCircle = document.getElementById('pomoProgress');
+          if (progressCircle) {
+            progressCircle.style.strokeDashoffset = offset;
+            progressCircle.style.stroke = state.mode === 'work' ? 'var(--ac)' : state.mode === 'short' ? 'var(--sc)' : 'var(--blu)';
+          }
+
+          // Check if session finished
+          if (pomoLastIsRunning && !state.isRunning && state.timeLeft === 0) {
+            playPomoAlarm();
+            let msgTitle = "Session Finished!";
+            let msgBody = "Time for a break!";
+            if (state.mode === 'work') {
+              await api('/api/pomodoro/complete', {
+                method: 'POST',
+                body: JSON.stringify({ type: 'work', duration: Math.round(state.duration / 60) })
+              });
+              loadStreaks();
+              loadStats();
+              msgTitle = "Work Session Complete!";
+              msgBody = pomoSettings.autoStart ? "Starting break session!" : "Take a short break.";
+              
+              if (pomoSettings.autoStart) {
+                setTimeout(() => controlPomo('start', pomoSettings.short * 60, 'short'), 1000);
+              } else {
+                setTimeout(() => controlPomo('reset', pomoSettings.short * 60, 'short'), 1000);
+              }
+            } else {
+              msgTitle = "Break session complete!";
+              msgBody = "Ready to get back to work?";
+              setTimeout(() => controlPomo('reset', pomoSettings.work * 60, 'work'), 1000);
+            }
+
+            if (window.electronAPI && window.electronAPI.showNotification) {
+              window.electronAPI.showNotification(msgTitle, msgBody);
+            } else {
+              toast(msgTitle);
+            }
+          }
+          pomoLastIsRunning = state.isRunning;
+        }
+
+        async function controlPomo(action, duration, mode) {
+          const res = await api('/api/pomodoro/timer/control', {
+            method: 'POST',
+            body: JSON.stringify({ action, duration, mode })
+          });
+          if (res) syncPomo();
+        }
+
+        async function togglePomoPlayPause() {
+          const state = await api('/api/pomodoro/timer');
+          if (!state) return;
+          controlPomo(state.isRunning ? 'pause' : 'start');
+        }
+
+        function setupPomoListeners() {
+          document.getElementById('pomoStart').addEventListener('click', togglePomoPlayPause);
+          document.getElementById('pomoSkip').addEventListener('click', async () => {
+            const state = await api('/api/pomodoro/timer');
+            if (!state) return;
+            if (state.mode === 'work') {
+              controlPomo('reset', pomoSettings.short * 60, 'short');
+            } else {
+              controlPomo('reset', pomoSettings.work * 60, 'work');
+            }
+          });
+
+          document.getElementById('pomoBtnSettings').addEventListener('click', () => {
+            document.getElementById('pomoSettingsBox').classList.toggle('hidden');
+          });
+
+          document.getElementById('pomoSaveSettings').addEventListener('click', async () => {
+            const work = Math.max(1, parseInt(document.getElementById('pomoWorkVal').value) || 25);
+            const short = Math.max(1, parseInt(document.getElementById('pomoShortVal').value) || 5);
+            const long = Math.max(1, parseInt(document.getElementById('pomoLongVal').value) || 15);
+            const autoStart = document.getElementById('pomoAutoStart').checked;
+
+            const res = await api('/api/pomodoro/settings', {
+              method: 'POST',
+              body: JSON.stringify({ work, short, long, autoStart })
+            });
+
+            if (res) {
+              pomoSettings = { work, short, long, autoStart };
+              toast("Settings Saved", "success");
+              document.getElementById('pomoSettingsBox').classList.add('hidden');
+              controlPomo('reset', work * 60, 'work');
+            }
+          });
+
+          document.getElementById('pomoModeWork').addEventListener('click', () => controlPomo('reset', pomoSettings.work * 60, 'work'));
+          document.getElementById('pomoModeShort').addEventListener('click', () => controlPomo('reset', pomoSettings.short * 60, 'short'));
+          document.getElementById('pomoModeLong').addEventListener('click', () => controlPomo('reset', pomoSettings.long * 60, 'long'));
+
+          if (window.electronAPI && window.electronAPI.onPomoShortcutToggle) {
+            window.electronAPI.onPomoShortcutToggle(() => {
+              togglePomoPlayPause();
+            });
+          }
+        }
+
+        function loadAll() { loadSys(); loadQuote(); loadTasks(); loadStreaks(); loadStats(); loadGgl(); initSpot(); initPomo(); loadCalendar(); }
         loadAll(); setInterval(loadSys, 30000); setInterval(loadSpotNow, 5000); setupGgl();
+        document.getElementById('calRefreshBtn').addEventListener('click', () => {
+          const btn = document.getElementById('calRefreshBtn');
+          btn.classList.add('spin');
+          setTimeout(() => btn.classList.remove('spin'), 600);
+          loadCalendar();
+        });
 
         function setupPriSel(grpId, inpId) {
             const grp = document.getElementById(grpId);
